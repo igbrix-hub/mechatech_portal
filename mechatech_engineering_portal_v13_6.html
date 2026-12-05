@@ -1,0 +1,2135 @@
+<!DOCTYPE html>
+<html lang="de" style="font-size: 16px;">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MechaTech Solutions GmbH – Engineering Portal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'Segoe UI', 'Arial', 'sans-serif'] },
+                    colors: {
+                        steel: {
+                            50: '#f0f4f8',
+                            100: '#d9e2ec',
+                            200: '#bcccdc',
+                            500: '#334e68',
+                            600: '#243b53',
+                            700: '#102a43',
+                            800: '#1c3d5a',
+                            900: '#0f2438',
+                        },
+                        mecha: {
+                            orange: '#f97316',
+                            yellow: '#eab308'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        html, body {
+            background-color: #f1f5f9;
+            text-rendering: optimizeLegibility;
+            -webkit-font-smoothing: subpixel-antialiased;
+        }
+        .tech-grid {
+            background-image:
+                linear-gradient(to right, rgba(255,255,255,0.04) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(255,255,255,0.04) 1px, transparent 1px);
+            background-size: 36px 36px;
+        }
+        @media print {
+            body * { visibility: hidden; }
+            #printable-pdf-area, #printable-pdf-area * { visibility: visible; }
+            #printable-pdf-area { position: fixed; left: 0; top: 0; width: 100%; background: white; padding: 20px; }
+        }
+    </style>
+</head>
+<body class="flex flex-col min-h-screen text-slate-900">
+
+    <!-- Header / Navbar (Exact V1 Design matching screenshot) -->
+    <header class="bg-steel-900 text-white shadow-md sticky top-0 z-50 border-b border-steel-700">
+        <div class="max-w-[1600px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+            <!-- Left: Brand -->
+            <div class="flex items-center gap-3 cursor-pointer" onclick="switchTab('tickets')">
+                <div class="w-9 h-9 bg-mecha-orange rounded-lg flex items-center justify-center shadow">
+                    <i class="fa-solid fa-gear text-white text-lg"></i>
+                </div>
+                <div class="leading-tight">
+                    <div class="text-base sm:text-lg font-extrabold tracking-wide">MechaTech <span class="text-mecha-orange">Solutions</span></div>
+                    <div class="text-[10px] text-slate-300 uppercase tracking-widest font-semibold">ENGINEERING PORTAL</div>
+                </div>
+            </div>
+
+            <!-- Center: Navigation Tabs -->
+            <nav class="flex items-center gap-2 sm:gap-4">
+                <button id="tab-btn-tickets" onclick="switchTab('tickets')" class="tab-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold border border-mecha-orange bg-steel-800 text-white transition flex items-center gap-2">
+                    <i class="fa-solid fa-ticket text-mecha-orange"></i>
+                    <span>Tickets</span>
+                    <span id="header-open-count" class="bg-mecha-orange text-white text-xs px-1.5 py-0.5 rounded-full font-bold">2</span>
+                </button>
+                <button id="tab-btn-twin" onclick="switchTab('twin')" class="tab-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold border border-transparent text-slate-300 hover:text-white hover:bg-steel-800 transition flex items-center gap-2">
+                    <i class="fa-solid fa-cube"></i>
+                    <span>3D-Anlage</span>
+                </button>
+                <button id="tab-btn-specs" onclick="switchTab('specs')" class="tab-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold border border-transparent text-slate-300 hover:text-white hover:bg-steel-800 transition flex items-center gap-2">
+                    <i class="fa-solid fa-clipboard-list"></i>
+                    <span>Anlagen-Daten</span>
+                </button>
+                <button id="tab-btn-about" onclick="switchTab('about')" class="tab-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold border border-transparent text-slate-300 hover:text-white hover:bg-steel-800 transition flex items-center gap-2">
+                    <i class="fa-solid fa-building"></i>
+                    <span>Über uns</span>
+                </button>
+            </nav>
+
+            <!-- Right: Font Scale, Admin Buttons & User Profile -->
+            <div class="flex items-center gap-2.5">
+                <div class="hidden xl:flex items-center bg-steel-800 border border-steel-700 rounded-lg overflow-hidden p-0.5" title="Schriftgröße anpassen">
+                    <button onclick="changeFontSize(-1)" class="px-2 py-1 text-xs font-bold text-slate-300 hover:text-white">A-</button>
+                    <button onclick="resetFontSize()" class="px-2 py-1 text-xs font-bold bg-mecha-orange text-white rounded">A</button>
+                    <button onclick="changeFontSize(1)" class="px-2 py-1 text-xs font-bold text-slate-300 hover:text-white">A+</button>
+                </div>
+                <button onclick="openModal('modal-admin-new')" class="bg-mecha-orange hover:bg-orange-600 text-white text-xs sm:text-sm font-bold py-1.5 px-3.5 rounded-lg transition shadow flex items-center gap-1.5">
+                    <i class="fa-solid fa-plus"></i>
+                    <span class="hidden md:inline">Neues Ticket (Admin)</span>
+                </button>
+                <button onclick="exportTicketsJson()" class="bg-steel-800 hover:bg-steel-700 border border-steel-600 text-slate-200 text-xs sm:text-sm font-semibold py-1.5 px-3 rounded-lg transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-code text-slate-400"></i>
+                    <span class="hidden lg:inline">JSON exportieren</span>
+                </button>
+                <div class="hidden sm:block text-right leading-tight pl-2 border-l border-steel-700">
+                    <div class="text-xs font-bold text-white">Kai Brix</div>
+                    <div class="text-[11px] text-slate-400">Projektleitung ET</div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 1: TICKETS (3-Column Layout)                                     -->
+    <!-- ===================================================================== -->
+    <main id="view-tickets" class="view-section flex-1 max-w-[1600px] w-full mx-auto p-4 sm:p-6 flex flex-col lg:flex-row gap-5">
+        <!-- Left Sidebar -->
+        <aside class="w-full lg:w-60 bg-white border border-slate-200 rounded-xl shadow-sm p-3 flex flex-col justify-between flex-shrink-0">
+            <div>
+                <div class="text-xs font-bold text-slate-500 uppercase tracking-wider px-3 pt-2 pb-2">Filter nach Status</div>
+                <div class="space-y-1">
+                    <button onclick="setFilter('all')" id="filter-all" class="filter-btn w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm font-semibold bg-steel-50 text-steel-900 border-l-4 border-mecha-orange">
+                        <span><i class="fa-solid fa-layer-group w-5 text-steel-600"></i> Alle Tickets</span>
+                        <span id="count-all" class="bg-slate-200 text-slate-800 text-xs px-2 py-0.5 rounded-full font-bold">3</span>
+                    </button>
+                    <button onclick="setFilter('offen')" id="filter-offen" class="filter-btn w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50">
+                        <span><i class="fa-solid fa-circle-exclamation w-5 text-red-600"></i> Offen</span>
+                        <span id="count-offen" class="bg-red-100 text-red-800 text-xs px-2 py-0.5 rounded-full font-bold">1</span>
+                    </button>
+                    <button onclick="setFilter('bearbeitung')" id="filter-bearbeitung" class="filter-btn w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50">
+                        <span><i class="fa-solid fa-spinner w-5 text-amber-600"></i> In Bearbeitung</span>
+                        <span id="count-bearbeitung" class="bg-amber-100 text-amber-800 text-xs px-2 py-0.5 rounded-full font-bold">1</span>
+                    </button>
+                    <button onclick="setFilter('abgeschlossen')" id="filter-abgeschlossen" class="filter-btn w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50">
+                        <span><i class="fa-solid fa-circle-check w-5 text-emerald-600"></i> Abgeschlossen</span>
+                        <span id="count-abgeschlossen" class="bg-emerald-100 text-emerald-800 text-xs px-2 py-0.5 rounded-full font-bold">1</span>
+                    </button>
+                </div>
+
+                <div class="mt-5 px-3">
+                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">Suche</label>
+                    <div class="relative">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-slate-400 text-xs"></i>
+                        <input type="text" id="ticket-search" oninput="renderTicketList()" placeholder="Ticket-ID, Stichwort..." class="w-full pl-8 pr-3 py-1.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-mecha-orange">
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-6 p-3 bg-steel-50 rounded-lg border border-steel-100 text-xs text-slate-700">
+                <div class="font-bold text-steel-900 mb-1"><i class="fa-solid fa-diagram-project text-mecha-orange mr-1"></i> Aktives Projekt</div>
+                <div>Retrofit Zuführ-, Prüf- und Pressstation (FSMT-1)</div>
+            </div>
+        </aside>
+
+        <!-- Middle Ticket List -->
+        <section class="w-full lg:w-96 bg-white border border-slate-200 rounded-xl shadow-sm flex flex-col overflow-hidden flex-shrink-0">
+            <div class="p-3.5 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
+                <span class="font-bold text-sm text-slate-800">Engineering-Aufträge</span>
+                <span class="text-xs text-slate-500 font-medium">Chronologisch</span>
+            </div>
+            <div id="ticket-list-container" class="divide-y divide-slate-200 overflow-y-auto max-h-[75vh]">
+                <!-- Dynamically rendered -->
+            </div>
+        </section>
+
+        <!-- Right Ticket Detail View -->
+        <section id="ticket-detail-container" class="flex-1 bg-white border border-slate-200 rounded-xl shadow-sm flex flex-col overflow-hidden">
+            <!-- Dynamically rendered -->
+        </section>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 2: 3D DIGITAL TWIN (Restored V1 Three.js Scene with Curves & Fences) -->
+    <!-- ===================================================================== -->
+    <main id="view-twin" class="view-section hidden flex-1 max-w-[1600px] w-full mx-auto p-4 sm:p-6 flex flex-col lg:flex-row gap-5">
+        <div class="flex-1 bg-steel-900 rounded-xl shadow-lg border border-steel-700 relative overflow-hidden min-h-[580px] flex flex-col">
+            <!-- Overlay Toolbar -->
+            <div class="absolute top-4 left-4 right-4 z-10 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+                <div class="bg-steel-900/90 backdrop-blur border border-steel-700 text-white px-4 py-2 rounded-lg shadow pointer-events-auto">
+                    <div class="text-xs text-mecha-orange font-bold uppercase tracking-wider">Digitaler Zwilling &bull; MechaTech Solutions</div>
+                    <div class="text-sm font-bold">Zuführ-, Prüf- &amp; Pressstation (Factory IO Layout)</div>
+                </div>
+                <div class="flex items-center gap-2 bg-steel-900/90 backdrop-blur border border-steel-700 p-1.5 rounded-lg shadow pointer-events-auto">
+                    <button id="btn-sim-toggle" onclick="toggleSimulation()" class="bg-mecha-orange hover:bg-orange-600 text-white text-xs font-bold px-3 py-1.5 rounded transition flex items-center gap-1.5">
+                        <i id="icon-sim-toggle" class="fa-solid fa-play"></i> <span id="text-sim-toggle">Start</span>
+                    </button>
+                    <div class="flex items-center gap-1.5 px-2 text-white text-xs">
+                        <span>v:</span>
+                        <input id="sim-speed" type="range" min="0.6" max="3.0" step="0.2" value="1.6" oninput="updateSimSpeed(this.value)" class="w-20 accent-mecha-orange">
+                        <span id="sim-speed-val" class="font-mono font-bold w-12">1.6 m/s</span>
+                    </div>
+                </div>
+            </div>
+
+            <div id="threejs-canvas-container" class="w-full h-full flex-1 cursor-grab active:cursor-grabbing"></div>
+
+            <div class="bg-steel-950/90 text-slate-300 text-xs px-4 py-2 border-t border-steel-800 flex flex-wrap justify-between gap-2">
+                <span><i class="fa-solid fa-mouse text-mecha-orange mr-1"></i> Linke Maustaste: Drehen &bull; Mausrad: Zoomen &bull; Rechte Maustaste: Verschieben</span>
+                <span>Werkstücke: <span class="text-sky-400 font-bold">Blau = POM-C (5 kg)</span> | <span class="text-slate-300 font-bold">Grau = Baustahl S235 (15 kg)</span></span>
+            </div>
+        </div>
+
+        <!-- Station Selector Sidebar -->
+        <aside class="w-full lg:w-80 bg-white border border-slate-200 rounded-xl shadow-sm p-4 flex flex-col justify-between flex-shrink-0">
+            <div>
+                <h3 class="font-bold text-base text-steel-900 mb-1">Anlagen-Stationen</h3>
+                <p class="text-xs text-slate-600 mb-3">Klicken Sie auf eine Baugruppe, um die Kamera auszurichten und das zugehörige Ticket zu öffnen.</p>
+
+                <div class="space-y-1.5">
+                    <button onclick="focusCamera('overview')" class="w-full text-left px-3 py-2 rounded-lg text-sm font-semibold bg-slate-100 hover:bg-steel-50 text-slate-800 border border-slate-200 transition flex items-center justify-between">
+                        <span><i class="fa-solid fa-eye text-steel-600 w-5"></i> Gesamtübersicht</span>
+                        <i class="fa-solid fa-chevron-right text-xs text-slate-400"></i>
+                    </button>
+                    <button onclick="focusCamera('cnc')" class="w-full text-left px-3 py-2 rounded-lg text-sm font-semibold hover:bg-steel-50 text-slate-800 border border-slate-200 transition flex items-center justify-between">
+                        <span><i class="fa-solid fa-robot text-mecha-orange w-5"></i> CNC-Zellen &amp; Roboter</span>
+                        <span class="text-[11px] bg-slate-200 text-slate-700 px-1.5 py-0.5 rounded font-bold">Zuführung</span>
+                    </button>
+                    <button onclick="focusCamera('cabinet')" class="w-full text-left px-3 py-2 rounded-lg text-sm font-semibold hover:bg-steel-50 text-slate-800 border border-slate-200 transition flex items-center justify-between">
+                        <span><i class="fa-solid fa-bolt text-amber-500 w-5"></i> Schaltschrankwand (24V)</span>
+                        <span class="text-[11px] bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded font-bold">046</span>
+                    </button>
+                    <button onclick="focusCamera('station1')" class="w-full text-left px-3 py-2 rounded-lg text-sm font-semibold hover:bg-steel-50 text-slate-800 border border-slate-200 transition flex items-center justify-between">
+                        <span><i class="fa-solid fa-microchip text-mecha-orange w-5"></i> St. 1: Materialerkennung</span>
+                        <span class="text-[11px] bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded font-bold">047</span>
+                    </button>
+                    <button onclick="focusCamera('station2')" class="w-full text-left px-3 py-2 rounded-lg text-sm font-semibold hover:bg-steel-50 text-slate-800 border border-slate-200 transition flex items-center justify-between">
+                        <span><i class="fa-solid fa-ruler-vertical text-mecha-orange w-5"></i> St. 2: Höhenprofil</span>
+                        <span class="text-[11px] bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded font-bold">047</span>
+                    </button>
+                    <button onclick="focusCamera('station3')" class="w-full text-left px-3 py-2 rounded-lg text-sm font-semibold hover:bg-steel-50 text-slate-800 border border-slate-200 transition flex items-center justify-between">
+                        <span><i class="fa-solid fa-weight-scale text-mecha-orange w-5"></i> St. 3: Wiegestation</span>
+                        <span class="text-[11px] bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded font-bold">047</span>
+                    </button>
+                    <button onclick="focusCamera('press')" class="w-full text-left px-3 py-2 rounded-lg text-sm font-semibold hover:bg-steel-50 text-slate-800 border border-slate-200 transition flex items-center justify-between">
+                        <span><i class="fa-solid fa-temperature-high text-red-600 w-5"></i> Hydraulikaggregat &amp; Presse</span>
+                        <span class="text-[11px] bg-red-100 text-red-800 px-1.5 py-0.5 rounded font-bold">049</span>
+                    </button>
+                </div>
+            </div>
+
+            <div id="twin-station-card" class="mt-4 p-3.5 bg-steel-50 rounded-xl border border-steel-200">
+                <div class="text-xs font-bold text-steel-600 uppercase mb-1">Ausgewählter Bereich</div>
+                <div id="twin-station-title" class="font-bold text-sm text-steel-900 mb-1">Gesamtanlage Retrofit 2026</div>
+                <p id="twin-station-desc" class="text-xs text-slate-700 leading-relaxed mb-3">Zuführung aus zwei CNC-Bearbeitungszellen über Prüf- und Wiegestrecke zur Sortierweiche und hydraulischen Pressstation.</p>
+                <button id="twin-ticket-jump" onclick="jumpToTicket('ENG-2026-049')" class="w-full bg-steel-800 hover:bg-steel-700 text-white text-xs font-bold py-2 px-3 rounded-lg transition flex items-center justify-center gap-1.5">
+                    <i class="fa-solid fa-arrow-up-right-from-square"></i> Zum Ticket ENG-2026-049
+                </button>
+            </div>
+        </aside>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 3: ANLAGEN-DATEN (Exact V1 6-Card Grid from Screenshot)          -->
+    <!-- ===================================================================== -->
+    <main id="view-specs" class="view-section hidden flex-1 max-w-[1440px] w-full mx-auto p-4 sm:p-6 space-y-6">
+        <!-- Dark Hero Banner -->
+        <div class="bg-steel-900 text-white rounded-2xl p-6 sm:p-8 shadow-md flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+            <div>
+                <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-orange-950/80 border border-mecha-orange/50 text-mecha-orange text-xs font-bold uppercase tracking-wider mb-3">
+                    <i class="fa-solid fa-microchip"></i> ZENTRALE ANLAGENSPEZIFIKATION
+                </div>
+                <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight mb-2">Retrofit Zuführ-, Prüf- und Pressstation</h1>
+                <p class="text-sm text-slate-300 max-w-2xl">Verbindliche mechanische, elektrische und umgebungsbedingte Basisdaten für alle Engineering-Tickets im Projektjahr 2026/2027 (Bauabschnitte 1 &amp; 2).</p>
+            </div>
+            <div class="bg-steel-800/90 border border-steel-700 rounded-xl p-4 min-w-[240px]">
+                <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">PROJEKT-CODE</div>
+                <div class="text-lg font-extrabold text-white tracking-wide my-0.5">MT-RETRO-2026</div>
+                <div class="text-xs text-slate-300">Status: Konstruktion &amp; Einkauf ET</div>
+            </div>
+        </div>
+
+        <!-- 6 Cards Grid (3x2) -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            <!-- Card 1 -->
+            <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+                <div class="flex items-center gap-3 mb-4">
+                    <div class="w-10 h-10 rounded-xl bg-orange-50 text-mecha-orange flex items-center justify-center text-lg">
+                        <i class="fa-solid fa-cubes"></i>
+                    </div>
+                    <div>
+                        <h2 class="font-bold text-base text-slate-900">Werkstücke &amp; Werkstoffe</h2>
+                        <div class="text-xs text-slate-500">Produktdaten am Bandeingang</div>
+                    </div>
+                </div>
+                <div class="space-y-2.5 text-sm">
+                    <div class="flex justify-between"><span class="text-slate-600">Werkstoffe:</span><span class="font-bold text-slate-900">Baustahl (S235) &amp; POM-C</span></div>
+                    <div class="flex justify-between"><span class="text-slate-600">Dielektrizität POM-C:</span><span class="font-bold text-slate-900">&epsilon;<sub>r</sub> &approx; 3,7</span></div>
+                    <div class="flex justify-between"><span class="text-slate-600">Nennmaße (L&times;B&times;H):</span><span class="font-bold text-slate-900">300 &times; 300 &times; 50 mm</span></div>
+                    <div class="flex justify-between"><span class="text-slate-600">Bauteilgewicht:</span><span class="font-bold text-slate-900">ca. 5 kg (POM-C) &ndash; 15 kg (S235)</span></div>
+                    <div class="flex justify-between"><span class="text-slate-600">Abstand (Lücke):</span><span class="font-bold text-slate-900">150 mm zwischen Teilen</span></div>
+                </div>
+            </div>
+
+            <!-- Card 2 -->
+            <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+                <div class="flex items-center gap-3 mb-4">
+                    <div class="w-10 h-10 rounded-xl bg-blue-50 text-steel-700 flex items-center justify-center text-lg">
+                        <i class="fa-solid fa-gauge-high"></i>
+                    </div>
+                    <div>
+                        <h2 class="font-bold text-base text-slate-900">Förderstrecke &amp; Dynamik</h2>
+                        <div class="text-xs text-slate-500">Zuführung, Format &amp; Wägeband</div>
+                    </div>
+                </div>
+                <div class="space-y-2.5 text-sm">
+                    <div class="flex justify-between"><span class="text-slate-600">Bandgeschwindigkeit:</span><span class="font-bold text-slate-900">v = 0,6 &ndash; 3,0 m/s</span></div>
+                    <div class="flex justify-between"><span class="text-slate-600">Formatverstellung:</span><span class="font-bold text-slate-900">0 &ndash; 250 mm (ca. 2&times;/Woche)</span></div>
+                    <div class="flex justify-between"><span class="text-slate-600">Montageabstand St. 1:</span><span class="font-bold text-slate-900">5 &ndash; 15 mm (Führungsschiene)</span></div>
+                    <div class="flex justify-between"><span class="text-slate-600">Wägebandlänge:</span><span class="font-bold text-slate-900">1,5 m (Totlast: 50 kg)</span></div>
+                    <div class="flex justify-between"><span class="text-slate-600">Einbauhöhe St. 2:</span><span class="font-bold text-slate-900">100 mm über Förderband</span></div>
+                </div>
+            </div>
+
+            <!-- Card 3 -->
+            <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+                <div class="flex items-center gap-3 mb-4">
+                    <div class="w-10 h-10 rounded-xl bg-red-50 text-red-600 flex items-center justify-center text-lg">
+                        <i class="fa-solid fa-arrows-down-to-line"></i>
+                    </div>
+                    <div>
+                        <h2 class="font-bold text-base text-slate-900">Hydraulik &amp; Pressstation</h2>
+                        <div class="text-xs text-slate-500">Bauabschnitt 2 (Roter Presszylinder)</div>
+                    </div>
+                </div>
+                <div class="space-y-2.5 text-sm">
+                    <div class="flex justify-between"><span class="text-slate-600">Hydrauliköl:</span><span class="font-bold text-slate-900">HLP 46 (20 &deg;C &ndash; 70 &deg;C)</span></div>
+                    <div class="flex justify-between"><span class="text-slate-600">Temp.-Grenzwerte:</span><span class="font-bold text-slate-900">Warn. 60 &deg;C / Aus 70 &deg;C (&plusmn;1 K)</span></div>
+                    <div class="flex justify-between"><span class="text-slate-600">Presszylinder Hub:</span><span class="font-bold text-slate-900">L = 250 mm (3 Mio. Hübe/Jahr)</span></div>
+                    <div class="flex justify-between"><span class="text-slate-600">Wegauflösung:</span><span class="font-bold text-slate-900">&Delta;s &le; 0,05 mm</span></div>
+                    <div class="flex justify-between"><span class="text-slate-600">Nach Not-Halt:</span><span class="font-bold text-red-600">Keine Referenzfahrt erlaubt!</span></div>
+                    <div class="flex justify-between"><span class="text-slate-600">Kolbenstange / Anbau:</span><span class="font-bold text-slate-900">Nicht hohlgebohrt (extern)</span></div>
+                </div>
+            </div>
+
+            <!-- Card 4 -->
+            <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+                <div class="flex items-center gap-3 mb-4">
+                    <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-lg">
+                        <i class="fa-solid fa-triangle-exclamation"></i>
+                    </div>
+                    <div>
+                        <h2 class="font-bold text-base text-slate-900">Umgebungsbedingungen</h2>
+                        <div class="text-xs text-slate-500">Störgrößen in der Werkhalle</div>
+                    </div>
+                </div>
+                <div class="space-y-2.5 text-sm">
+                    <div class="flex justify-between"><span class="text-slate-600">Luft / Medien:</span><span class="font-bold text-slate-900">Leichter Ölnebel &amp; Staub</span></div>
+                    <div class="flex justify-between"><span class="text-slate-600">Hallentemperatur:</span><span class="font-bold text-slate-900">15 &deg;C &ndash; 35 &deg;C</span></div>
+                    <div class="flex justify-between"><span class="text-slate-600">EMV-Umfeld:</span><span class="font-bold text-slate-900">Störfelder durch Antriebe / FU</span></div>
+                    <div class="flex justify-between"><span class="text-slate-600">Schutzart Sensorik:</span><span class="font-bold text-slate-900">Mindestens IP67</span></div>
+                </div>
+            </div>
+
+            <!-- Card 5 -->
+            <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+                <div class="flex items-center gap-3 mb-4">
+                    <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-lg">
+                        <i class="fa-solid fa-bolt"></i>
+                    </div>
+                    <div>
+                        <h2 class="font-bold text-base text-slate-900">Elektrotechnik &amp; SPS</h2>
+                        <div class="text-xs text-slate-500">Schaltschrank &amp; Verkabelung</div>
+                    </div>
+                </div>
+                <div class="space-y-2.5 text-sm">
+                    <div class="flex justify-between"><span class="text-slate-600">Steuerspannung:</span><span class="font-bold text-slate-900">24 V DC (SELV/PELV)</span></div>
+                    <div class="flex justify-between"><span class="text-slate-600">Steuerung:</span><a href="https://sieportal.siemens.com/de-de/products-services/detail/6ES7214-1AG40-0XB0?tree=CatalogTree#specifications" target="_blank" rel="noopener noreferrer" class="font-bold text-steel-700 underline hover:text-mecha-orange transition">Siemens S7-1200 (CPU 1214C)</a></div>
+                    <div class="flex justify-between"><span class="text-slate-600">Analogeingang (U):</span><span class="font-bold text-slate-900">0&ndash;10 V (10 Bit, R<sub>ein</sub> &approx; 100 k&Omega;)</span></div>
+                    <div class="flex justify-between"><span class="text-slate-600">Leitungswege:</span><span class="font-bold text-slate-900">15 m (Band) / 20 m (Aggregat)</span></div>
+                    <div class="flex justify-between"><span class="text-slate-600">Norm / Richtlinie:</span><span class="font-bold text-slate-900">DIN EN 60204-1</span></div>
+                </div>
+            </div>
+
+            <!-- Card 6 -->
+            <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+                <div class="flex items-center gap-3 mb-4">
+                    <div class="w-10 h-10 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center text-lg">
+                        <i class="fa-solid fa-bullseye"></i>
+                    </div>
+                    <div>
+                        <h2 class="font-bold text-base text-slate-900">Qualitäts- &amp; Prüftoleranzen</h2>
+                        <div class="text-xs text-slate-500">Vorgaben der Qualitätssicherung</div>
+                    </div>
+                </div>
+                <div class="space-y-2.5 text-sm">
+                    <div class="flex justify-between"><span class="text-slate-600">Höhenprofilprüfung:</span><span class="font-bold text-slate-900">&plusmn; 0,5 mm (bei 50 mm Höhe)</span></div>
+                    <div class="flex justify-between"><span class="text-slate-600">Wägegenauigkeit:</span><span class="font-bold text-slate-900">&plusmn; 50 g (dynamisch auf Band)</span></div>
+                    <div class="flex justify-between"><span class="text-slate-600">Öltemperatur-Messung:</span><span class="font-bold text-slate-900">&plusmn; 1,0 K (20&ndash;70 &deg;C)</span></div>
+                    <div class="flex justify-between"><span class="text-slate-600">Pressstempel-Position:</span><span class="font-bold text-slate-900">&Delta;s &le; 0,05 mm (absolut)</span></div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 4: ÜBER UNS (Corporate Identity Slide Style)                     -->
+    <!-- ===================================================================== -->
+    <main id="view-about" class="view-section hidden flex-1 max-w-[1400px] w-full mx-auto p-4 sm:p-6">
+        <div class="bg-steel-900 tech-grid text-white rounded-2xl shadow-xl border border-steel-700 p-6 sm:p-10 relative overflow-hidden">
+            <!-- Header Logo Row -->
+            <div class="flex items-center gap-4 mb-8">
+                <div class="w-16 h-16 bg-mecha-orange rounded-xl flex items-center justify-center shadow-lg flex-shrink-0">
+                    <i class="fa-solid fa-gear text-white text-4xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-2xl sm:text-4xl font-extrabold tracking-wide">MECHATECH SOLUTIONS <span class="font-bold text-slate-200">GmbH</span></h1>
+                    <p class="text-sm sm:text-lg text-slate-300 tracking-wider uppercase font-medium mt-0.5">IHR PARTNER FÜR INDUSTRIAL RETROFIT &amp; AUTOMATISIERUNG</p>
+                </div>
+            </div>
+
+            <!-- Two-Column Content -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+                <!-- Left: Was wir tun -->
+                <div class="lg:col-span-7">
+                    <h2 class="text-2xl font-bold text-white mb-1">Was wir tun</h2>
+                    <div class="text-base font-extrabold text-mecha-orange uppercase tracking-wider mb-5">UNSERE EXPERTISE</div>
+
+                    <div class="space-y-4">
+                        <div class="flex items-start gap-4">
+                            <div class="w-11 h-11 rounded-lg bg-mecha-orange flex items-center justify-center flex-shrink-0 shadow">
+                                <i class="fa-solid fa-gears text-white text-lg"></i>
+                            </div>
+                            <div>
+                                <div class="font-bold text-base text-white">Retrofit &amp; Modernisierung</div>
+                                <div class="text-sm text-slate-300">Umbau und Upgrade bestehender Maschinen &amp; Prüfanlagen</div>
+                            </div>
+                        </div>
+
+                        <div class="flex items-start gap-4">
+                            <div class="w-11 h-11 rounded-lg bg-mecha-orange flex items-center justify-center flex-shrink-0 shadow">
+                                <i class="fa-solid fa-microchip text-white text-lg"></i>
+                            </div>
+                            <div>
+                                <div class="font-bold text-base text-white">Automatisierung &amp; SPS</div>
+                                <div class="text-sm text-slate-300">Steuerungstechnik, Programmierung &amp; Sensorik</div>
+                            </div>
+                        </div>
+
+                        <div class="flex items-start gap-4">
+                            <div class="w-11 h-11 rounded-lg bg-mecha-orange flex items-center justify-center flex-shrink-0 shadow">
+                                <i class="fa-solid fa-bolt text-white text-lg"></i>
+                            </div>
+                            <div>
+                                <div class="font-bold text-base text-white">Schaltschrankbau &amp; Elektrotechnik</div>
+                                <div class="text-sm text-slate-300">Projektierung, Dimensionierung &amp; Montage (24V/400V)</div>
+                            </div>
+                        </div>
+
+                        <div class="flex items-start gap-4">
+                            <div class="w-11 h-11 rounded-lg bg-mecha-orange flex items-center justify-center flex-shrink-0 shadow">
+                                <i class="fa-solid fa-cubes text-white text-lg"></i>
+                            </div>
+                            <div>
+                                <div class="font-bold text-base text-white">Digitaler Zwilling &amp; CAD</div>
+                                <div class="text-sm text-slate-300">Virtuelle Inbetriebnahme &amp; präzise 3D-Konstruktion</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-8 pt-4">
+                        <div class="text-2xl sm:text-3xl font-extrabold tracking-tight leading-tight text-white">
+                            ALTE ANLAGEN.<br>
+                            NEUE INTELLIGENZ.
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right: Wissenswertes (2x2 Grid) -->
+                <div class="lg:col-span-5">
+                    <h2 class="text-2xl font-bold text-white mb-5">Wissenswertes</h2>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div class="bg-slate-100 text-slate-900 rounded-lg p-5 border-2 border-mecha-orange shadow-md">
+                            <div class="text-xs font-semibold text-slate-600">Brandneues Startup</div>
+                            <div class="text-xs font-semibold text-slate-600 mb-1">Gegründet:</div>
+                            <div class="text-2xl font-extrabold text-steel-900">2021</div>
+                        </div>
+
+                        <div class="bg-slate-100 text-slate-900 rounded-lg p-5 border-2 border-mecha-orange shadow-md">
+                            <div class="text-xs font-semibold text-slate-600">Individuelle Betreuung</div>
+                            <div class="text-xs font-semibold text-slate-600 mb-1">Ihres Projekts</div>
+                            <div class="text-2xl font-extrabold text-steel-900">Auf Anfrage</div>
+                        </div>
+
+                        <div class="bg-slate-100 text-slate-900 rounded-lg p-5 border-2 border-mecha-orange shadow-md flex items-center">
+                            <div class="text-sm font-bold text-steel-900 leading-snug">Spezialisten aus Mechatronik und Elektrotechnik</div>
+                        </div>
+
+                        <div class="bg-slate-100 text-slate-900 rounded-lg p-5 border-2 border-mecha-orange shadow-md">
+                            <div class="text-xs font-semibold text-slate-600 mb-1">Standort:</div>
+                            <div class="text-xl font-extrabold text-steel-900">Herzogenaurach</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- MODALS                                                                -->
+    <!-- ===================================================================== -->
+
+    <!-- Modal: Teileliste PDF Viewer (ENG-2026-046) -->
+    <div id="modal-teileliste" class="fixed inset-0 z-[100] hidden">
+        <div class="absolute inset-0 bg-slate-900/50 backdrop-blur-sm" onclick="closeModal('modal-teileliste')"></div>
+        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-3xl bg-white rounded-xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
+            <div class="bg-steel-900 px-6 py-4 flex justify-between items-center text-white">
+                <h3 class="font-bold flex items-center gap-2"><i class="fa-solid fa-file-pdf text-red-400"></i> Teileliste_Retrofit_v1.pdf</h3>
+                <button onclick="closeModal('modal-teileliste')" class="text-slate-300 hover:text-white"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            <div class="p-6 overflow-y-auto">
+                <table class="w-full border-collapse border border-slate-300 text-sm">
+                    <thead class="bg-slate-100">
+                        <tr>
+                            <th class="border border-slate-300 px-4 py-2.5 text-left font-bold">Komponente</th>
+                            <th class="border border-slate-300 px-4 py-2.5 text-center font-bold w-20">Anzahl</th>
+                            <th class="border border-slate-300 px-4 py-2.5 text-left font-bold">Leistungs- bzw. Stromaufnahme</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr><td class="border border-slate-300 px-4 py-2.5">Kleinsteuerung (SPS) CPU 1214C</td><td class="border border-slate-300 px-4 py-2.5 text-center">1x</td><td class="border border-slate-300 px-4 py-2.5">Wirkleistung P = 12 W (24 V DC)</td></tr>
+                        <tr class="bg-slate-50"><td class="border border-slate-300 px-4 py-2.5">Sensoren</td><td class="border border-slate-300 px-4 py-2.5 text-center">10x</td><td class="border border-slate-300 px-4 py-2.5">Maximal 50 mA pro Sensor</td></tr>
+                        <tr><td class="border border-slate-300 px-4 py-2.5">Sicherheitsrelais (Not-Halt)</td><td class="border border-slate-300 px-4 py-2.5 text-center">1x</td><td class="border border-slate-300 px-4 py-2.5">Maximal 200 mA (inkl. Meldekontakte)</td></tr>
+                        <tr class="bg-slate-50"><td class="border border-slate-300 px-4 py-2.5">Leistungsschütze (Band / Hydraulik)</td><td class="border border-slate-300 px-4 py-2.5 text-center">4x</td><td class="border border-slate-300 px-4 py-2.5">Anzugsleistung: 15 W (ca. 100 ms)<br>Halteleistung: 4 W (Dauerbetrieb)</td></tr>
+                        <tr><td class="border border-slate-300 px-4 py-2.5">Vorreservierte Steuerleitung (Kevin)</td><td class="border border-slate-300 px-4 py-2.5 text-center">-</td><td class="border border-slate-300 px-4 py-2.5">LiYY, 0,14 mm&sup2;, Cu (15 m einfacher Weg)</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Musterlösung Energiebilanz PDF Viewer (ENG-2026-046 Abschluss) -->
+    <div id="modal-loesung-046" class="fixed inset-0 z-[100] hidden">
+        <div class="absolute inset-0 bg-slate-900/50 backdrop-blur-sm" onclick="closeModal('modal-loesung-046')"></div>
+        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-4xl bg-white rounded-xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
+            <div class="bg-steel-900 px-6 py-4 flex justify-between items-center text-white">
+                <h3 class="font-bold flex items-center gap-2"><i class="fa-solid fa-file-circle-check text-emerald-400"></i> Musterloesung_Energiebilanz_Netzteil_KW46.pdf</h3>
+                <div class="flex items-center gap-3">
+                    <button onclick="window.print()" class="bg-steel-700 hover:bg-steel-600 text-xs font-bold px-3 py-1.5 rounded flex items-center gap-1.5"><i class="fa-solid fa-print"></i> Drucken</button>
+                    <button onclick="closeModal('modal-loesung-046')" class="text-slate-300 hover:text-white"><i class="fa-solid fa-xmark text-xl"></i></button>
+                </div>
+            </div>
+            <div id="printable-pdf-area" class="p-6 sm:p-8 overflow-y-auto space-y-5 text-sm text-slate-900">
+                <div class="border-b-2 border-steel-900 pb-3 flex justify-between items-end">
+                    <div>
+                        <div class="text-xs font-bold text-mecha-orange uppercase">MechaTech Solutions GmbH &bull; Engineering-Freigabe</div>
+                        <h2 class="text-xl font-extrabold text-steel-900">Energiebilanzierung, Netzteil- &amp; Leitungsauslegung (ENG-2026-046)</h2>
+                    </div>
+                    <div class="text-xs text-slate-600 font-semibold">Systemspannung: U = 24 V DC</div>
+                </div>
+
+                <div>
+                    <h3 class="font-bold text-base text-steel-900 mb-2">1. Strombilanz (Statische Dauerlast vs. Dynamische Spitzenlast)</h3>
+                    <table class="w-full border-collapse border border-slate-300 text-xs sm:text-sm">
+                        <thead class="bg-steel-50">
+                            <tr>
+                                <th class="border border-slate-300 px-3 py-2 text-left">Verbraucher</th>
+                                <th class="border border-slate-300 px-3 py-2 text-left">Rechenweg (I = P / U)</th>
+                                <th class="border border-slate-300 px-3 py-2 text-right">I<sub>Dauer</sub></th>
+                                <th class="border border-slate-300 px-3 py-2 text-right">I<sub>Spitze</sub></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr><td class="border border-slate-300 px-3 py-2">1x SPS CPU 1214C (12 W)</td><td class="border border-slate-300 px-3 py-2">12 W / 24 V = 0,50 A</td><td class="border border-slate-300 px-3 py-2 text-right font-mono">0,50 A</td><td class="border border-slate-300 px-3 py-2 text-right font-mono">0,50 A</td></tr>
+                            <tr class="bg-slate-50"><td class="border border-slate-300 px-3 py-2">10x Sensoren (je 50 mA)</td><td class="border border-slate-300 px-3 py-2">10 &times; 0,05 A = 0,50 A</td><td class="border border-slate-300 px-3 py-2 text-right font-mono">0,50 A</td><td class="border border-slate-300 px-3 py-2 text-right font-mono">0,50 A</td></tr>
+                            <tr><td class="border border-slate-300 px-3 py-2">1x Sicherheitsrelais (200 mA)</td><td class="border border-slate-300 px-3 py-2">Direktangabe = 0,20 A</td><td class="border border-slate-300 px-3 py-2 text-right font-mono">0,20 A</td><td class="border border-slate-300 px-3 py-2 text-right font-mono">0,20 A</td></tr>
+                            <tr class="bg-slate-50"><td class="border border-slate-300 px-3 py-2">4x Leistungsschütze (4 W Halten / 15 W Anzug)</td><td class="border border-slate-300 px-3 py-2">Halten: 16 W / 24 V = 0,67 A<br>Anzug: 60 W / 24 V = 2,50 A</td><td class="border border-slate-300 px-3 py-2 text-right font-mono">0,67 A</td><td class="border border-slate-300 px-3 py-2 text-right font-mono">2,50 A</td></tr>
+                            <tr class="bg-steel-900 text-white font-bold">
+                                <td class="border border-slate-300 px-3 py-2" colspan="2">GESAMTSTROMBEDARF (24 V DC)</td>
+                                <td class="border border-slate-300 px-3 py-2 text-right font-mono">1,87 A</td>
+                                <td class="border border-slate-300 px-3 py-2 text-right font-mono text-mecha-orange">3,70 A</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="p-4 bg-slate-50 rounded-lg border border-slate-200">
+                        <h4 class="font-bold text-steel-900 mb-1">2. Netzteildimensionierung</h4>
+                        <p class="text-xs leading-relaxed">Kevins 2,5-A-Netzteil reicht zwar für den Dauerbetrieb (1,87 A), bricht aber beim gleichzeitigen Einschalten der 4 Schütze (3,70 A Spitze) ein.<br><strong>Auswahl:</strong> Siemens SITOP PSU6200 24 V / 5 A (Art.-Nr. 6EP3333-7SB00-0AX0) mit 150 % Extra-Power (7,5 A für 5 s).</p>
+                    </div>
+                    <div class="p-4 bg-slate-50 rounded-lg border border-slate-200">
+                        <h4 class="font-bold text-steel-900 mb-1">3. Gleichstrom-Spannungsfall (15 m Leitung)</h4>
+                        <p class="text-xs leading-relaxed font-mono mb-1">&Delta;U = (2 &middot; 15 m &middot; 0,05 A) / (56 &middot; 0,14 mm&sup2;) = 0,19 V (0,8 %)</p>
+                        <p class="text-xs leading-relaxed">Elektrisch unter 3 % zulässig (23,81 V &gt; 15 V High), aber mechanisch wegen Kabelbruchgefahr im Maschinenbau ungeeignet &rarr; <strong>Freigabe: 0,34 mm&sup2;</strong> (&Delta;U = 0,08 V).</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+
+    <!-- Modal: Station 1 Sensorauswahl (ENG-2026-047) -->
+    <div id="modal-loesung-047-st1" class="fixed inset-0 z-[100] hidden">
+        <div class="absolute inset-0 bg-slate-900/50 backdrop-blur-sm" onclick="closeModal('modal-loesung-047-st1')"></div>
+        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-4xl bg-white rounded-xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
+            <div class="bg-steel-900 px-6 py-4 flex justify-between items-center text-white">
+                <h3 class="font-bold flex items-center gap-2"><i class="fa-solid fa-file-circle-check text-emerald-400"></i> Station_1_Sensorauswahl_FSMT1.pdf</h3>
+                <button onclick="closeModal('modal-loesung-047-st1')" class="text-slate-300 hover:text-white"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            <div class="p-6 overflow-y-auto space-y-4 text-sm text-slate-900">
+                <div class="border-b-2 border-steel-900 pb-2">
+                    <div class="text-xs font-bold text-mecha-orange uppercase">MechaTech Solutions GmbH &bull; ENG-2026-047</div>
+                    <h4 class="text-lg font-extrabold text-steel-900">Station 1: Materialerkennung &amp; Bandstrecke – Sensorauswahl</h4>
+                </div>
+                <table class="w-full border-collapse border border-slate-300 text-xs sm:text-sm">
+                    <thead class="bg-steel-50">
+                        <tr>
+                            <th class="border border-slate-300 px-3 py-2 text-left">Nr.</th>
+                            <th class="border border-slate-300 px-3 py-2 text-left">Sensorart</th>
+                            <th class="border border-slate-300 px-3 py-2 text-left">Sensorbezeichnung</th>
+                            <th class="border border-slate-300 px-3 py-2 text-left">Artikelnummer</th>
+                            <th class="border border-slate-300 px-3 py-2 text-left">Hersteller</th>
+                            <th class="border border-slate-300 px-3 py-2 text-left">Link</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr><td class="border border-slate-300 px-3 py-2">1</td><td class="border border-slate-300 px-3 py-2">Höhensensor</td><td class="border border-slate-300 px-3 py-2 font-bold">ifm OPD Profiler 101</td><td class="border border-slate-300 px-3 py-2 font-mono">OPDLEPKG</td><td class="border border-slate-300 px-3 py-2">ifm</td><td class="border border-slate-300 px-3 py-2"><a href="https://www.ifm.com/de/de/product/OPD101" target="_blank" rel="noopener" class="text-steel-700 underline font-semibold">Öffnen</a></td></tr>
+                        <tr class="bg-slate-50"><td class="border border-slate-300 px-3 py-2">2</td><td class="border border-slate-300 px-3 py-2">Lichtschranke</td><td class="border border-slate-300 px-3 py-2 font-bold">WTD16I-24161120A00</td><td class="border border-slate-300 px-3 py-2 font-mono">1219669</td><td class="border border-slate-300 px-3 py-2">Sick</td><td class="border border-slate-300 px-3 py-2"><a href="https://www.sick.com/de/de/catalog/produkte/detektionssensoren/lichttaster-und-lichtschranken/w16/wtb16i-24161120a00/p/p512144?tab=detail" target="_blank" rel="noopener" class="text-steel-700 underline font-semibold">Öffnen</a></td></tr>
+                        <tr><td class="border border-slate-300 px-3 py-2">3</td><td class="border border-slate-300 px-3 py-2">Näherungssensor</td><td class="border border-slate-300 px-3 py-2 font-bold">FME18-20NPSZCOS</td><td class="border border-slate-300 px-3 py-2 font-mono">1071277</td><td class="border border-slate-300 px-3 py-2">Sick</td><td class="border border-slate-300 px-3 py-2"><a href="https://www.sick.com/de/de/catalog/produkte/detektionssensoren/induktive-naeherungssensoren/ime/ime18-20npszc0s/p/p375958?tab=detail" target="_blank" rel="noopener" class="text-steel-700 underline font-semibold">Öffnen</a></td></tr>
+                        <tr class="bg-slate-50"><td class="border border-slate-300 px-3 py-2">4</td><td class="border border-slate-300 px-3 py-2">Wägezelle (Waage)</td><td class="border border-slate-300 px-3 py-2 font-bold">DWS Dynamic Eco</td><td class="border border-slate-300 px-3 py-2 font-mono">Auf Anfrage</td><td class="border border-slate-300 px-3 py-2">Sick</td><td class="border border-slate-300 px-3 py-2"><a href="https://www.sick.com/ch/de/catalog/produkte/systeme/track-and-trace-systeme/dws-dynamic/dws-dynamic-eco/p/p665011?tab=detail" target="_blank" rel="noopener" class="text-steel-700 underline font-semibold">Öffnen</a></td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Station 2 Sensorauswahl (ENG-2026-047) -->
+    <div id="modal-loesung-047-st2" class="fixed inset-0 z-[100] hidden">
+        <div class="absolute inset-0 bg-slate-900/50 backdrop-blur-sm" onclick="closeModal('modal-loesung-047-st2')"></div>
+        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-4xl bg-white rounded-xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
+            <div class="bg-steel-900 px-6 py-4 flex justify-between items-center text-white">
+                <h3 class="font-bold flex items-center gap-2"><i class="fa-solid fa-file-circle-check text-emerald-400"></i> Station_2_Sensorauswahl_FSMT1.pdf</h3>
+                <button onclick="closeModal('modal-loesung-047-st2')" class="text-slate-300 hover:text-white"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            <div class="p-6 overflow-y-auto space-y-4 text-sm text-slate-900">
+                <div class="border-b-2 border-steel-900 pb-2">
+                    <div class="text-xs font-bold text-mecha-orange uppercase">MechaTech Solutions GmbH &bull; ENG-2026-047</div>
+                    <h4 class="text-lg font-extrabold text-steel-900">Station 2: Maßhaltigkeit (Höhenprofilprüfung) – Sensorauswahl</h4>
+                </div>
+                <table class="w-full border-collapse border border-slate-300 text-xs sm:text-sm">
+                    <thead class="bg-steel-50">
+                        <tr>
+                            <th class="border border-slate-300 px-3 py-2 text-left">Nr.</th>
+                            <th class="border border-slate-300 px-3 py-2 text-left">Sensorart</th>
+                            <th class="border border-slate-300 px-3 py-2 text-left">Sensorbezeichnung</th>
+                            <th class="border border-slate-300 px-3 py-2 text-left">Artikelnummer</th>
+                            <th class="border border-slate-300 px-3 py-2 text-left">Hersteller</th>
+                            <th class="border border-slate-300 px-3 py-2 text-left">Link</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr><td class="border border-slate-300 px-3 py-2">1</td><td class="border border-slate-300 px-3 py-2">Laser-Triangulationssensor</td><td class="border border-slate-300 px-3 py-2 font-bold">OD Mini OD1-B100C50I14</td><td class="border border-slate-300 px-3 py-2 font-mono">6050527</td><td class="border border-slate-300 px-3 py-2">Sick</td><td class="border border-slate-300 px-3 py-2 text-slate-400">–</td></tr>
+                        <tr class="bg-slate-50"><td class="border border-slate-300 px-3 py-2">2</td><td class="border border-slate-300 px-3 py-2">Optischer Abstandssensor</td><td class="border border-slate-300 px-3 py-2 font-bold">OGD592</td><td class="border border-slate-300 px-3 py-2 font-mono">OGDLFPKG/IO-LINK/US</td><td class="border border-slate-300 px-3 py-2">ifm</td><td class="border border-slate-300 px-3 py-2 text-slate-400">–</td></tr>
+                        <tr><td class="border border-slate-300 px-3 py-2">3</td><td class="border border-slate-300 px-3 py-2">Laser-Triangulationssensor</td><td class="border border-slate-300 px-3 py-2 font-bold">OD5000-C85T20</td><td class="border border-slate-300 px-3 py-2 font-mono">6063623</td><td class="border border-slate-300 px-3 py-2">Sick</td><td class="border border-slate-300 px-3 py-2 text-slate-400">–</td></tr>
+                        <tr class="bg-slate-50"><td class="border border-slate-300 px-3 py-2">4</td><td class="border border-slate-300 px-3 py-2">Laser-Triangulationssensor</td><td class="border border-slate-300 px-3 py-2 font-bold">OD5000-C85T20</td><td class="border border-slate-300 px-3 py-2 font-mono">6063624</td><td class="border border-slate-300 px-3 py-2">Sick</td><td class="border border-slate-300 px-3 py-2 text-slate-400">–</td></tr>
+                        <tr><td class="border border-slate-300 px-3 py-2">5</td><td class="border border-slate-300 px-3 py-2">Laser-Profil-Höhensensor</td><td class="border border-slate-300 px-3 py-2 font-bold">OPD101</td><td class="border border-slate-300 px-3 py-2 font-mono">OPDLFPKG</td><td class="border border-slate-300 px-3 py-2">ifm</td><td class="border border-slate-300 px-3 py-2 text-slate-400">–</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Station 3 Sensorauswahl (ENG-2026-047) -->
+    <div id="modal-loesung-047-st3" class="fixed inset-0 z-[100] hidden">
+        <div class="absolute inset-0 bg-slate-900/50 backdrop-blur-sm" onclick="closeModal('modal-loesung-047-st3')"></div>
+        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-4xl bg-white rounded-xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
+            <div class="bg-steel-900 px-6 py-4 flex justify-between items-center text-white">
+                <h3 class="font-bold flex items-center gap-2"><i class="fa-solid fa-file-circle-check text-emerald-400"></i> Station_3_Sensorauswahl_FSMT1.pdf</h3>
+                <button onclick="closeModal('modal-loesung-047-st3')" class="text-slate-300 hover:text-white"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            <div class="p-6 overflow-y-auto space-y-4 text-sm text-slate-900">
+                <div class="border-b-2 border-steel-900 pb-2">
+                    <div class="text-xs font-bold text-mecha-orange uppercase">MechaTech Solutions GmbH &bull; ENG-2026-047</div>
+                    <h4 class="text-lg font-extrabold text-steel-900">Station 3: Dynamische Wiegestation – Sensorauswahl</h4>
+                </div>
+                <table class="w-full border-collapse border border-slate-300 text-xs sm:text-sm">
+                    <thead class="bg-steel-50">
+                        <tr>
+                            <th class="border border-slate-300 px-3 py-2 text-left">Nr.</th>
+                            <th class="border border-slate-300 px-3 py-2 text-left">Sensorart</th>
+                            <th class="border border-slate-300 px-3 py-2 text-left">Sensorbezeichnung</th>
+                            <th class="border border-slate-300 px-3 py-2 text-left">Artikelnummer</th>
+                            <th class="border border-slate-300 px-3 py-2 text-left">Hersteller</th>
+                            <th class="border border-slate-300 px-3 py-2 text-left">Link</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr><td class="border border-slate-300 px-3 py-2">1</td><td class="border border-slate-300 px-3 py-2">DMS-Plattformwägezelle</td><td class="border border-slate-300 px-3 py-2 font-bold">PW15AH 100kg</td><td class="border border-slate-300 px-3 py-2 font-mono">–</td><td class="border border-slate-300 px-3 py-2">HBK / HBM</td><td class="border border-slate-300 px-3 py-2"><a href="https://www.hbkworld.com/de/products/transducers/load-cells/single-point/pw15iah-ph" target="_blank" rel="noopener" class="text-steel-700 underline font-semibold">Öffnen</a></td></tr>
+                        <tr class="bg-slate-50"><td class="border border-slate-300 px-3 py-2">2</td><td class="border border-slate-300 px-3 py-2">DMS-Plattformwägezelle</td><td class="border border-slate-300 px-3 py-2 font-bold">SP8 100kg</td><td class="border border-slate-300 px-3 py-2 font-mono">–</td><td class="border border-slate-300 px-3 py-2">HBK / HBM</td><td class="border border-slate-300 px-3 py-2"><a href="https://www.hbkworld.com/de/products/transducers/load-cells" target="_blank" rel="noopener" class="text-steel-700 underline font-semibold">Öffnen</a></td></tr>
+                        <tr><td class="border border-slate-300 px-3 py-2">3</td><td class="border border-slate-300 px-3 py-2">DMS-Plattformwägezelle</td><td class="border border-slate-300 px-3 py-2 font-bold">PR 6211 100kg</td><td class="border border-slate-300 px-3 py-2 font-mono">940526211121</td><td class="border border-slate-300 px-3 py-2">Minebea Intec</td><td class="border border-slate-300 px-3 py-2"><a href="https://www.minebea-intec.com/de/waegezellen/behaelter-und-silowaagen-30-kg-10-t/kompakt-drucklast-waegezelle-pr-6211" target="_blank" rel="noopener" class="text-steel-700 underline font-semibold">Öffnen</a></td></tr>
+                        <tr class="bg-slate-50"><td class="border border-slate-300 px-3 py-2">4</td><td class="border border-slate-300 px-3 py-2">DMS-Plattformwägezelle</td><td class="border border-slate-300 px-3 py-2 font-bold">PR 6211 100kg</td><td class="border border-slate-300 px-3 py-2 font-mono">940526211121</td><td class="border border-slate-300 px-3 py-2">Minebea Intec</td><td class="border border-slate-300 px-3 py-2"><a href="https://www.minebea-intec.com/de/waegezellen/behaelter-und-silowaagen-30-kg-10-t/kompakt-drucklast-waegezelle-pr-6211" target="_blank" rel="noopener" class="text-steel-700 underline font-semibold">Öffnen</a></td></tr>
+                        <tr><td class="border border-slate-300 px-3 py-2">5</td><td class="border border-slate-300 px-3 py-2">DMS-Plattformwägezelle</td><td class="border border-slate-300 px-3 py-2 font-bold">PC6 100kg</td><td class="border border-slate-300 px-3 py-2 font-mono">–</td><td class="border border-slate-300 px-3 py-2">Flintec</td><td class="border border-slate-300 px-3 py-2"><a href="https://flintec.pl/docs/a-pc6-datasheet-e.pdf?utm_source=chatgpt.com" target="_blank" rel="noopener" class="text-steel-700 underline font-semibold">Öffnen</a></td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Datenblatt PT100 (900001.032) -->
+    <div id="modal-db-pt100" class="fixed inset-0 z-[100] hidden">
+        <div class="absolute inset-0 bg-slate-900/50 backdrop-blur-sm" onclick="closeModal('modal-db-pt100')"></div>
+        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-3xl bg-white rounded-xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
+            <div class="bg-steel-900 px-6 py-4 flex justify-between items-center text-white">
+                <h3 class="font-bold flex items-center gap-2"><i class="fa-solid fa-file-pdf text-red-400"></i> Datenblatt_PT100_900001_032.pdf</h3>
+                <button onclick="closeModal('modal-db-pt100')" class="text-slate-300 hover:text-white"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            <div class="p-6 overflow-y-auto space-y-4 text-sm text-slate-900">
+                <div class="flex flex-wrap justify-between items-start border-b border-slate-200 pb-3 gap-2">
+                    <div>
+                        <div class="text-xs font-bold text-mecha-orange uppercase">Mecha-Tronic &bull; Bestell-Nr.: 900001.032</div>
+                        <h4 class="text-lg font-extrabold text-steel-900">Temperaturfühler TF Pt100-3L (Kaltleiter / DIN EN 60751)</h4>
+                    </div>
+                    <span class="bg-slate-100 border border-slate-300 text-xs font-bold px-2.5 py-1 rounded">Gewinde G 1/2&quot; &bull; IP64/IP67</span>
+                </div>
+                <p class="text-xs leading-relaxed text-slate-700">Platin-Widerstandsthermometer Pt100 (R0 = 100,00 &Omega; bei 0 &deg;C, &alpha; = 0,00385 K&sup1;, mittlere Empfindlichkeit ca. 0,385 &Omega;/K). Fühler-Messbereich -35 &deg;C bis +105 &deg;C; Hülse V4A &Oslash; 6 &times; 50 mm mit G 1/2&quot;-Anschluss und M12x1-Stecker. Grenzabweichung Klasse B: &plusmn;(0,30 + 0,005 &middot; |t|) &deg;C.</p>
+                <table class="w-full border-collapse border border-slate-300 text-xs">
+                    <thead class="bg-steel-50">
+                        <tr>
+                            <th class="border border-slate-300 px-3 py-1.5 text-left">Temperatur</th>
+                            <th class="border border-slate-300 px-3 py-1.5 text-right">0 &deg;C</th>
+                            <th class="border border-slate-300 px-3 py-1.5 text-right">+20 &deg;C</th>
+                            <th class="border border-slate-300 px-3 py-1.5 text-right">+60 &deg;C</th>
+                            <th class="border border-slate-300 px-3 py-1.5 text-right">+70 &deg;C</th>
+                            <th class="border border-slate-300 px-3 py-1.5 text-right">+80 &deg;C</th>
+                            <th class="border border-slate-300 px-3 py-1.5 text-right">+100 &deg;C</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td class="border border-slate-300 px-3 py-1.5 font-bold">Widerstand R (&Omega;)</td>
+                            <td class="border border-slate-300 px-3 py-1.5 text-right font-mono">100,00</td>
+                            <td class="border border-slate-300 px-3 py-1.5 text-right font-mono font-bold bg-amber-50">107,79</td>
+                            <td class="border border-slate-300 px-3 py-1.5 text-right font-mono font-bold bg-amber-50">123,24</td>
+                            <td class="border border-slate-300 px-3 py-1.5 text-right font-mono font-bold bg-amber-50">127,07</td>
+                            <td class="border border-slate-300 px-3 py-1.5 text-right font-mono font-bold bg-amber-50">130,89</td>
+                            <td class="border border-slate-300 px-3 py-1.5 text-right font-mono">138,50</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Datenblatt NTC 10k (900002.104) -->
+    <div id="modal-db-ntc10k" class="fixed inset-0 z-[100] hidden">
+        <div class="absolute inset-0 bg-slate-900/50 backdrop-blur-sm" onclick="closeModal('modal-db-ntc10k')"></div>
+        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-3xl bg-white rounded-xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
+            <div class="bg-steel-900 px-6 py-4 flex justify-between items-center text-white">
+                <h3 class="font-bold flex items-center gap-2"><i class="fa-solid fa-file-pdf text-red-400"></i> Datenblatt_NTC10k_900002_104.pdf</h3>
+                <button onclick="closeModal('modal-db-ntc10k')" class="text-slate-300 hover:text-white"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            <div class="p-6 overflow-y-auto space-y-4 text-sm text-slate-900">
+                <div class="flex flex-wrap justify-between items-start border-b border-slate-200 pb-3 gap-2">
+                    <div>
+                        <div class="text-xs font-bold text-mecha-orange uppercase">Mecha-Tronic &bull; Bestell-Nr.: 900002.104</div>
+                        <h4 class="text-lg font-extrabold text-steel-900">Temperaturfühler TF NTC-10k (Heißleiter / B25/85 = 3950 K)</h4>
+                    </div>
+                    <span class="bg-slate-100 border border-slate-300 text-xs font-bold px-2.5 py-1 rounded">Gewinde G 1/2&quot; &bull; IP67</span>
+                </div>
+                <p class="text-xs leading-relaxed text-slate-700">Halbleiter-Heißleiter NTC 10k (R25 = 10.000 &Omega; bei 25 &deg;C, B25/85 = 3950 K &plusmn; 1 %, stark nichtlinear fallend; Empfindlichkeit bei 25 &deg;C ca. -4,4 %/K &approx; -440 &Omega;/K). Messbereich -40 &deg;C bis +125 &deg;C; 2-Leiter-Anschluss (M12x1), Hülse V4A &Oslash; 6 &times; 50 mm mit G 1/2&quot;-Gewinde.</p>
+                <table class="w-full border-collapse border border-slate-300 text-xs">
+                    <thead class="bg-steel-50">
+                        <tr>
+                            <th class="border border-slate-300 px-3 py-1.5 text-left">Temperatur</th>
+                            <th class="border border-slate-300 px-3 py-1.5 text-right">0 &deg;C</th>
+                            <th class="border border-slate-300 px-3 py-1.5 text-right">+20 &deg;C</th>
+                            <th class="border border-slate-300 px-3 py-1.5 text-right">+25 &deg;C</th>
+                            <th class="border border-slate-300 px-3 py-1.5 text-right">+60 &deg;C</th>
+                            <th class="border border-slate-300 px-3 py-1.5 text-right">+70 &deg;C</th>
+                            <th class="border border-slate-300 px-3 py-1.5 text-right">+80 &deg;C</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td class="border border-slate-300 px-3 py-1.5 font-bold">Widerstand R (k&Omega;)</td>
+                            <td class="border border-slate-300 px-3 py-1.5 text-right font-mono">32,65</td>
+                            <td class="border border-slate-300 px-3 py-1.5 text-right font-mono font-bold bg-amber-50">12,49</td>
+                            <td class="border border-slate-300 px-3 py-1.5 text-right font-mono">10,00</td>
+                            <td class="border border-slate-300 px-3 py-1.5 text-right font-mono font-bold bg-amber-50">2,49</td>
+                            <td class="border border-slate-300 px-3 py-1.5 text-right font-mono font-bold bg-amber-50">1,75</td>
+                            <td class="border border-slate-300 px-3 py-1.5 text-right font-mono">1,26</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Datenblatt Thermoelement Typ K (900003.210) -->
+    <div id="modal-db-typk" class="fixed inset-0 z-[100] hidden">
+        <div class="absolute inset-0 bg-slate-900/50 backdrop-blur-sm" onclick="closeModal('modal-db-typk')"></div>
+        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-3xl bg-white rounded-xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
+            <div class="bg-steel-900 px-6 py-4 flex justify-between items-center text-white">
+                <h3 class="font-bold flex items-center gap-2"><i class="fa-solid fa-file-pdf text-red-400"></i> Datenblatt_Thermoelement_TypK_900003_210.pdf</h3>
+                <button onclick="closeModal('modal-db-typk')" class="text-slate-300 hover:text-white"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            <div class="p-6 overflow-y-auto space-y-4 text-sm text-slate-900">
+                <div class="flex flex-wrap justify-between items-start border-b border-slate-200 pb-3 gap-2">
+                    <div>
+                        <div class="text-xs font-bold text-mecha-orange uppercase">Mecha-Tronic &bull; Bestell-Nr.: 900003.210</div>
+                        <h4 class="text-lg font-extrabold text-steel-900">Thermoelement TE Typ K (NiCr–Ni / DIN EN 60584)</h4>
+                    </div>
+                    <span class="bg-slate-100 border border-slate-300 text-xs font-bold px-2.5 py-1 rounded">Gewinde G 1/2&quot; &bull; IP67</span>
+                </div>
+                <p class="text-xs leading-relaxed text-slate-700">Aktives Thermoelement Typ K (NiCr–Ni nach DIN EN 60584; Seebeck-Effekt, mittlere Empfindlichkeit ca. 41 &mu;V/K). Messbereich -100 &deg;C bis +1.150 &deg;C (kurzzeitig bis +1.370 &deg;C); Hülse V4A &Oslash; 6 &times; 50 mm mit G 1/2&quot;-Gewinde. Benötigt Typ-K-Ausgleichsleitung (+ grün / &minus; weiß) und Vergleichsstellenkompensation.</p>
+                <table class="w-full border-collapse border border-slate-300 text-xs">
+                    <thead class="bg-steel-50">
+                        <tr>
+                            <th class="border border-slate-300 px-3 py-1.5 text-left">Temperatur (Ref. 0 &deg;C)</th>
+                            <th class="border border-slate-300 px-3 py-1.5 text-right">0 &deg;C</th>
+                            <th class="border border-slate-300 px-3 py-1.5 text-right">+20 &deg;C</th>
+                            <th class="border border-slate-300 px-3 py-1.5 text-right">+60 &deg;C</th>
+                            <th class="border border-slate-300 px-3 py-1.5 text-right">+70 &deg;C</th>
+                            <th class="border border-slate-300 px-3 py-1.5 text-right">+80 &deg;C</th>
+                            <th class="border border-slate-300 px-3 py-1.5 text-right">+100 &deg;C</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td class="border border-slate-300 px-3 py-1.5 font-bold">Thermospannung U (mV)</td>
+                            <td class="border border-slate-300 px-3 py-1.5 text-right font-mono">0,000</td>
+                            <td class="border border-slate-300 px-3 py-1.5 text-right font-mono font-bold bg-amber-50">0,833</td>
+                            <td class="border border-slate-300 px-3 py-1.5 text-right font-mono font-bold bg-amber-50">2,472</td>
+                            <td class="border border-slate-300 px-3 py-1.5 text-right font-mono font-bold bg-amber-50">2,886</td>
+                            <td class="border border-slate-300 px-3 py-1.5 text-right font-mono">3,302</td>
+                            <td class="border border-slate-300 px-3 py-1.5 text-right font-mono">4,131</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Datenblatt TP1 Inkremental (TP1-0250-101-841-102) -->
+    <div id="modal-db-tp1-inc" class="fixed inset-0 z-[100] hidden">
+        <div class="absolute inset-0 bg-slate-900/50 backdrop-blur-sm" onclick="closeModal('modal-db-tp1-inc')"></div>
+        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-3xl bg-white rounded-xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
+            <div class="bg-steel-900 px-6 py-4 flex justify-between items-center text-white">
+                <h3 class="font-bold flex items-center gap-2"><i class="fa-solid fa-file-pdf text-red-400"></i> Datenblatt_TP1_Inkremental_0250_841.pdf</h3>
+                <button onclick="closeModal('modal-db-tp1-inc')" class="text-slate-300 hover:text-white"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            <div class="p-6 overflow-y-auto space-y-4 text-sm text-slate-900">
+                <div class="flex flex-wrap justify-between items-start border-b border-slate-200 pb-3 gap-2">
+                    <div>
+                        <div class="text-xs font-bold text-mecha-orange uppercase">Novotechnik (Siedle Gruppe) &bull; Bestell-Nr.: TP1-0250-101-841-102</div>
+                        <h4 class="text-lg font-extrabold text-steel-900">Magnetostriktiver Wegaufnehmer TP1 – Inkremental-Schnittstelle</h4>
+                    </div>
+                    <span class="bg-slate-100 border border-slate-300 text-xs font-bold px-2.5 py-1 rounded">Profilbauform &bull; RS422 (A/B/Z) &bull; IP67</span>
+                </div>
+                <p class="text-xs leading-relaxed text-slate-700">Berührungsloser Wegaufnehmer in eloxierter Aluminium-Profilbauform zur externen Parallelmontage am Hydraulikzylinder (mit freiem Positionsgeber Z-TP1-P06). Die Positionsänderung wird über phasenverschobene Rechteckimpulse (A+/A-, B+/B-) sowie einen Referenzimpuls (Z+/Z-) ausgegeben.</p>
+                <table class="w-full border-collapse border border-slate-300 text-xs">
+                    <thead class="bg-steel-50">
+                        <tr>
+                            <th class="border border-slate-300 px-3 py-1.5 text-left w-1/3">Merkmal / Kenngröße</th>
+                            <th class="border border-slate-300 px-3 py-1.5 text-left">Spezifikation (Baureihe TP1, Messlänge 250 mm)</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-200">
+                        <tr><td class="border border-slate-300 px-3 py-1.5 font-bold">Elektrischer Messbereich (Hub)</td><td class="border border-slate-300 px-3 py-1.5">250 mm (Gerätelänge A = 396 mm; inkl. Spannklammern M5x20)</td></tr>
+                        <tr><td class="border border-slate-300 px-3 py-1.5 font-bold">Messprinzip &amp; Lebensdauer</td><td class="border border-slate-300 px-3 py-1.5">Magnetostriktiv, berührungslos; mechanisch unbegrenzte Lebensdauer</td></tr>
+                        <tr><td class="border border-slate-300 px-3 py-1.5 font-bold">Ausgangssignal / Pegel</td><td class="border border-slate-300 px-3 py-1.5">Inkremental A+/A-, B+/B-, Z+/Z- nach RS422 (differentiell, 5 V)</td></tr>
+                        <tr><td class="border border-slate-300 px-3 py-1.5 font-bold">Auflösung &amp; Linearität</td><td class="border border-slate-300 px-3 py-1.5">5 &mu;m (bei 4-fach-Auswertung); Absolute Linearität &le; &plusmn; 25 &mu;m</td></tr>
+                        <tr><td class="border border-slate-300 px-3 py-1.5 font-bold">Einschalten / Spannungsausfall</td><td class="border border-slate-300 px-3 py-1.5">Relative Impulszählung ab Nullpunkt; nach Power-On einmaliger Power-On-Burst (156 kHz), danach Zählung ab Referenzpunkt (Z-Puls / Referenzfahrt)</td></tr>
+                        <tr><td class="border border-slate-300 px-3 py-1.5 font-bold">Max. Verstellgeschwindigkeit</td><td class="border border-slate-300 px-3 py-1.5">0,45 m/s (im High Speed Mode bei 5 &mu;m Auflösung)</td></tr>
+                        <tr><td class="border border-slate-300 px-3 py-1.5 font-bold">Versorgungsspannung / Strom</td><td class="border border-slate-300 px-3 py-1.5">24 V DC (13 … 34 V DC); Stromaufnahme ohne Last &le; 100 mA</td></tr>
+                        <tr><td class="border border-slate-300 px-3 py-1.5 font-bold">Umgebung &amp; EMV</td><td class="border border-slate-300 px-3 py-1.5">-40 … +85 &deg;C; IP67; EMV nach EN 61000-4-2/-3/-4/-6; geschirmtes Twisted-Pair-Kabel (STP) erforderlich</td></tr>
+                    </tbody>
+                </table>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                    <div class="p-3 bg-slate-50 rounded-lg border border-slate-200">
+                        <div class="font-bold text-steel-900 mb-1">Stecker M12x1, 8-polig (Code 102)</div>
+                        <div class="font-mono leading-relaxed">Pin 1 (YE): A+ | Pin 8 (PK): A-<br>Pin 2 (GY): B+ | Pin 3 (GN): B-<br>Pin 4 (WH): Z+ | Pin 5 (RD): Z-<br>Pin 7 (BN): +24 V | Pin 6 (BU): GND</div>
+                    </div>
+                    <div class="p-3 bg-amber-50 rounded-lg border border-amber-200">
+                        <div class="font-bold text-steel-900 mb-1">Kosten- &amp; Systemintegrations-Eckdaten</div>
+                        <div class="leading-relaxed">&bull; Richtpreis Sensor + Positionsgeber: ca. 430 &euro;<br>&bull; Zubehör: 20 m STP-Leitung 8-pol. (ca. 65 &euro;)<br>&bull; SPS-Anbindung (S7-1200 CPU 1214C): Benötigt RS422-Signalboard (ca. 115 &euro;) für schnelle Zähleingänge (HSC) sowie Programmieraufwand für Referenzier- und Zählerlogik.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Datenblatt TP1 Analog 4-20 mA (TP1-0250-101-423-102) -->
+    <div id="modal-db-tp1-ana" class="fixed inset-0 z-[100] hidden">
+        <div class="absolute inset-0 bg-slate-900/50 backdrop-blur-sm" onclick="closeModal('modal-db-tp1-ana')"></div>
+        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-3xl bg-white rounded-xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
+            <div class="bg-steel-900 px-6 py-4 flex justify-between items-center text-white">
+                <h3 class="font-bold flex items-center gap-2"><i class="fa-solid fa-file-pdf text-red-400"></i> Datenblatt_TP1_Analog_4_20mA_0250_423.pdf</h3>
+                <button onclick="closeModal('modal-db-tp1-ana')" class="text-slate-300 hover:text-white"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            <div class="p-6 overflow-y-auto space-y-4 text-sm text-slate-900">
+                <div class="flex flex-wrap justify-between items-start border-b border-slate-200 pb-3 gap-2">
+                    <div>
+                        <div class="text-xs font-bold text-mecha-orange uppercase">Novotechnik (Siedle Gruppe) &bull; Bestell-Nr.: TP1-0250-101-423-102</div>
+                        <h4 class="text-lg font-extrabold text-steel-900">Magnetostriktiver Wegaufnehmer TP1 – Analogausgang 4…20 mA</h4>
+                    </div>
+                    <span class="bg-slate-100 border border-slate-300 text-xs font-bold px-2.5 py-1 rounded">Profilbauform &bull; 4…20 mA (16 Bit) &bull; IP67</span>
+                </div>
+                <p class="text-xs leading-relaxed text-slate-700">Berührungsloser Wegaufnehmer in Aluminium-Profilbauform zur externen Montage am Hydraulikzylinder (mit freiem Positionsgeber Z-TP1-P06). Jedem Punkt im Messbereich (0–250 mm) ist ein absoluter analoger Stromwert zugeordnet.</p>
+                <table class="w-full border-collapse border border-slate-300 text-xs">
+                    <thead class="bg-steel-50">
+                        <tr>
+                            <th class="border border-slate-300 px-3 py-1.5 text-left w-1/3">Merkmal / Kenngröße</th>
+                            <th class="border border-slate-300 px-3 py-1.5 text-left">Spezifikation (Baureihe TP1, Messlänge 250 mm)</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-200">
+                        <tr><td class="border border-slate-300 px-3 py-1.5 font-bold">Elektrischer Messbereich (Hub)</td><td class="border border-slate-300 px-3 py-1.5">250 mm (Gerätelänge A = 396 mm; inkl. Spannklammern M5x20)</td></tr>
+                        <tr><td class="border border-slate-300 px-3 py-1.5 font-bold">Messprinzip &amp; Lebensdauer</td><td class="border border-slate-300 px-3 py-1.5">Magnetostriktiv, berührungslos; mechanisch unbegrenzte Lebensdauer</td></tr>
+                        <tr><td class="border border-slate-300 px-3 py-1.5 font-bold">Ausgangssignal &amp; Bürde</td><td class="border border-slate-300 px-3 py-1.5">Analogstrom 4 … 20 mA (1 Kanal; zulässige Bürde &le; 500 &Omega;)</td></tr>
+                        <tr><td class="border border-slate-300 px-3 py-1.5 font-bold">Interne Auflösung &amp; Linearität</td><td class="border border-slate-300 px-3 py-1.5">16 Bit D/A-Wandler (4 &mu;m); Absolute Linearität &le; &plusmn; 50 &mu;m (0,02 % FS)</td></tr>
+                        <tr><td class="border border-slate-300 px-3 py-1.5 font-bold">Einschalten / Spannungsausfall</td><td class="border border-slate-300 px-3 py-1.5">Absolutmessung: Liefert sofort nach Wiedereinschalten der 24-V-Versorgung den aktuellen Positionsstromwert ohne Referenzfahrt</td></tr>
+                        <tr><td class="border border-slate-300 px-3 py-1.5 font-bold">Messrate / Update Rate</td><td class="border border-slate-300 px-3 py-1.5">2 kHz (&lt; 750 mm Messlänge); max. Verstellgeschwindigkeit 10 m/s</td></tr>
+                        <tr><td class="border border-slate-300 px-3 py-1.5 font-bold">Versorgungsspannung / Strom</td><td class="border border-slate-300 px-3 py-1.5">24 V DC (19 … 30 V DC); Stromaufnahme ohne Last &le; 100 mA</td></tr>
+                        <tr><td class="border border-slate-300 px-3 py-1.5 font-bold">Umgebung &amp; EMV</td><td class="border border-slate-300 px-3 py-1.5">-40 … +85 &deg;C; IP67; EMV nach EN 61000-4-2/-3/-4/-6; geschirmte Leitung empfohlen</td></tr>
+                    </tbody>
+                </table>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                    <div class="p-3 bg-slate-50 rounded-lg border border-slate-200">
+                        <div class="font-bold text-steel-900 mb-1">Stecker M12x1, 8-polig (Code 102)</div>
+                        <div class="font-mono leading-relaxed">Pin 1 (YE): Ausgang 4 … 20 mA<br>Pin 2 (GY): Signal GND<br>Pin 7 (BN): Versorgung Ub (+24 V DC)<br>Pin 6 (BU): GND | Pin 4/8: DIAG / PROG</div>
+                    </div>
+                    <div class="p-3 bg-amber-50 rounded-lg border border-amber-200">
+                        <div class="font-bold text-steel-900 mb-1">Kosten- &amp; Systemintegrations-Eckdaten</div>
+                        <div class="leading-relaxed">&bull; Richtpreis Sensor + Positionsgeber: ca. 490 &euro;<br>&bull; Zubehör: 20 m Leitung 8-pol. geschirmt (ca. 55 &euro;)<br>&bull; SPS-Anbindung (S7-1200 CPU 1214C): Onboard-AI hat nur 0–10 V (10 Bit); ggf. prüfen. Wenn nötig ca. 195 &euro;.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Datenblatt TP1 IO-Link (TP1-0250-101-A11-107) -->
+    <div id="modal-db-tp1-iol" class="fixed inset-0 z-[100] hidden">
+        <div class="absolute inset-0 bg-slate-900/50 backdrop-blur-sm" onclick="closeModal('modal-db-tp1-iol')"></div>
+        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-3xl bg-white rounded-xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
+            <div class="bg-steel-900 px-6 py-4 flex justify-between items-center text-white">
+                <h3 class="font-bold flex items-center gap-2"><i class="fa-solid fa-file-pdf text-red-400"></i> Datenblatt_TP1_IOLink_0250_A11.pdf</h3>
+                <button onclick="closeModal('modal-db-tp1-iol')" class="text-slate-300 hover:text-white"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            <div class="p-6 overflow-y-auto space-y-4 text-sm text-slate-900">
+                <div class="flex flex-wrap justify-between items-start border-b border-slate-200 pb-3 gap-2">
+                    <div>
+                        <div class="text-xs font-bold text-mecha-orange uppercase">Novotechnik (Siedle Gruppe) &bull; Bestell-Nr.: TP1-0250-101-A11-107</div>
+                        <h4 class="text-lg font-extrabold text-steel-900">Magnetostriktiver Wegaufnehmer TP1 – Digitale IO-Link-Schnittstelle</h4>
+                    </div>
+                    <span class="bg-slate-100 border border-slate-300 text-xs font-bold px-2.5 py-1 rounded">Profilbauform &bull; IO-Link V1.1 &bull; IP67</span>
+                </div>
+                <p class="text-xs leading-relaxed text-slate-700">Berührungsloser Wegaufnehmer in Aluminium-Profilbauform zur externen Parallelmontage am Hydraulikzylinder (mit freiem Positionsgeber Z-TP1-P06). Überträgt Position, Geschwindigkeit und Diagnosedaten volldigital über IO-Link.</p>
+                <table class="w-full border-collapse border border-slate-300 text-xs">
+                    <thead class="bg-steel-50">
+                        <tr>
+                            <th class="border border-slate-300 px-3 py-1.5 text-left w-1/3">Merkmal / Kenngröße</th>
+                            <th class="border border-slate-300 px-3 py-1.5 text-left">Spezifikation (Baureihe TP1, Messlänge 250 mm)</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-200">
+                        <tr><td class="border border-slate-300 px-3 py-1.5 font-bold">Elektrischer Messbereich (Hub)</td><td class="border border-slate-300 px-3 py-1.5">250 mm (Gerätelänge A = 396 mm; inkl. Spannklammern M5x20)</td></tr>
+                        <tr><td class="border border-slate-300 px-3 py-1.5 font-bold">Messprinzip &amp; Lebensdauer</td><td class="border border-slate-300 px-3 py-1.5">Magnetostriktiv, berührungslos; mechanisch unbegrenzte Lebensdauer</td></tr>
+                        <tr><td class="border border-slate-300 px-3 py-1.5 font-bold">Ausgangssignal / Protokoll</td><td class="border border-slate-300 px-3 py-1.5">Digital nach IO-Link Spec V1.1 (IEC 61131-9), Smart Sensor Profil, COM 3 (230,4 kBaud)</td></tr>
+                        <tr><td class="border border-slate-300 px-3 py-1.5 font-bold">Auflösung &amp; Linearität</td><td class="border border-slate-300 px-3 py-1.5">5 &mu;m (konfigurierbar bis 1 &mu;m); Absolute Linearität &le; &plusmn; 25 &mu;m</td></tr>
+                        <tr><td class="border border-slate-300 px-3 py-1.5 font-bold">Einschalten / Spannungsausfall</td><td class="border border-slate-300 px-3 py-1.5">Absolutmessung: Überträgt unmittelbar nach Neustart den exakten 32-Bit-Positionswert (in &mu;m) ohne Referenzfahrt</td></tr>
+                        <tr><td class="border border-slate-300 px-3 py-1.5 font-bold">Zykluszeit &amp; Update Rate</td><td class="border border-slate-300 px-3 py-1.5">Minimale Zykluszeit 1 ms (Update Rate 1 kHz); max. Verstellgeschwindigkeit 10 m/s</td></tr>
+                        <tr><td class="border border-slate-300 px-3 py-1.5 font-bold">Versorgungsspannung / Strom</td><td class="border border-slate-300 px-3 py-1.5">24 V DC (18 … 30 V DC); Stromaufnahme ohne Last &le; 100 mA</td></tr>
+                        <tr><td class="border border-slate-300 px-3 py-1.5 font-bold">Umgebung &amp; EMV</td><td class="border border-slate-300 px-3 py-1.5">-40 … +85 &deg;C; IP67; digitale Übertragung über ungeschirmtes 3-/4-adriges Standard-Sensorkabel (max. 20 m)</td></tr>
+                    </tbody>
+                </table>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                    <div class="p-3 bg-slate-50 rounded-lg border border-slate-200">
+                        <div class="font-bold text-steel-900 mb-1">Stecker M12x1, 4-polig, A-codiert (Code 107)</div>
+                        <div class="font-mono leading-relaxed">Pin 1 (BN): Versorgung Ub (L+ / +24 V DC)<br>Pin 2 (WH): nicht anschließen<br>Pin 3 (BU): GND (L-)<br>Pin 4 (BK): C/Q (IO-Link Kommunikation)</div>
+                    </div>
+                    <div class="p-3 bg-amber-50 rounded-lg border border-amber-200">
+                        <div class="font-bold text-steel-900 mb-1">Kosten- &amp; Systemintegrations-Eckdaten</div>
+                        <div class="leading-relaxed">&bull; Richtpreis Sensor + Positionsgeber: ca. 520 &euro;<br>&bull; Zubehör: 20 m Standard-M12-Leitung 4-pol., ungeschirmt (ca. 28 &euro;)<br>&bull; SPS-Anbindung (S7-1200 CPU 1214C): Benötigt IO-Link-Mastermodul SM 1278 (4-fach, ca. 235 &euro;, bietet 3 freie Ports für weitere Sensoren); keine A/D-Wandlungsverluste oder Skalierung.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Reply to Ticket -->
+    <div id="modal-reply" class="fixed inset-0 z-[100] hidden">
+        <div class="absolute inset-0 bg-slate-900/50 backdrop-blur-sm" onclick="closeModal('modal-reply')"></div>
+        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-2xl bg-white rounded-xl shadow-2xl overflow-hidden">
+            <div class="bg-steel-900 px-6 py-4 flex justify-between items-center text-white">
+                <h3 class="font-bold flex items-center gap-2"><i class="fa-solid fa-paper-plane text-mecha-orange"></i> Engineering-Freigabe / Rückmeldung senden</h3>
+                <button onclick="closeModal('modal-reply')" class="text-slate-300 hover:text-white"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            <div class="p-6 space-y-4">
+                <div class="text-sm"><span class="font-bold text-slate-600">Empfänger:</span> M. Huber &lt;m.huber@mechatech-solutions.com&gt;</div>
+                <div class="text-sm"><span class="font-bold text-slate-600">Betreff:</span> <span id="reply-subject" class="font-semibold"></span></div>
+                <textarea id="reply-body" rows="7" class="w-full p-3 border border-slate-300 rounded-lg text-sm focus:outline-none focus:border-mecha-orange" placeholder="Tragen Sie hier Ihre begründete Sensor- und Schaltungsauswahl für Herrn Huber ein..."></textarea>
+                <div class="flex justify-end gap-2">
+                    <button onclick="closeModal('modal-reply')" class="px-4 py-2 text-sm font-semibold text-slate-700 bg-slate-100 rounded-lg hover:bg-slate-200">Abbrechen</button>
+                    <button onclick="submitTicketReply()" class="px-5 py-2 text-sm font-bold text-white bg-mecha-orange rounded-lg hover:bg-orange-600">Spezifikation einreichen</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Admin New Ticket -->
+    <div id="modal-admin-new" class="fixed inset-0 z-[100] hidden">
+        <div class="absolute inset-0 bg-slate-900/50 backdrop-blur-sm" onclick="closeModal('modal-admin-new')"></div>
+        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-2xl bg-white rounded-xl shadow-2xl overflow-hidden">
+            <div class="bg-steel-900 px-6 py-4 flex justify-between items-center text-white">
+                <h3 class="font-bold"><i class="fa-solid fa-plus-circle text-mecha-orange mr-2"></i> Neues Engineering-Ticket anlegen</h3>
+                <button onclick="closeModal('modal-admin-new')" class="text-slate-300 hover:text-white"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            <div class="p-6 space-y-3 text-sm">
+                <div class="grid grid-cols-2 gap-3">
+                    <div><label class="block font-bold mb-1">Ticket-ID</label><input id="new-id" type="text" value="ENG-2026-050" class="w-full border border-slate-300 rounded-lg p-2"></div>
+                    <div><label class="block font-bold mb-1">Station / Baugruppe</label><input id="new-station" type="text" value="Schaltschrank / Schütze" class="w-full border border-slate-300 rounded-lg p-2"></div>
+                </div>
+                <div><label class="block font-bold mb-1">Titel</label><input id="new-title" type="text" placeholder="z. B. Verarbeitungssystem – Auswahl Leistungsschütze" class="w-full border border-slate-300 rounded-lg p-2"></div>
+                <div><label class="block font-bold mb-1">Beschreibung / Auftrag</label><textarea id="new-desc" rows="4" class="w-full border border-slate-300 rounded-lg p-2" placeholder="Auftragstext von M. Huber..."></textarea></div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button onclick="closeModal('modal-admin-new')" class="px-4 py-2 font-semibold bg-slate-100 rounded-lg">Abbrechen</button>
+                    <button onclick="createNewTicket()" class="px-5 py-2 font-bold bg-mecha-orange text-white rounded-lg hover:bg-orange-600">Ticket speichern</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="fixed bottom-5 right-5 bg-emerald-600 text-white px-5 py-3 rounded-xl shadow-xl text-sm font-bold transform translate-y-24 opacity-0 transition-all duration-300 z-[200] flex items-center gap-2">
+        <i class="fa-solid fa-circle-check"></i> <span id="toast-text">Gespeichert</span>
+    </div>
+
+    <script>
+        // =====================================================================
+        // TICKET DATA (Chronological Project Progress)
+        // =====================================================================
+        const INITIAL_TICKETS = [
+            {
+                id: 'ENG-2026-050',
+                title: 'Sensorik III – Wegmessung & Systemarchitektur am Presszylinder (Pressstation)',
+                stationTag: 'Hydraulikaggregat / Presse',
+                cameraPreset: 'press',
+                sender: 'M. Huber (Leitung Mechanik)',
+                senderInitials: 'MH',
+                email: 'm.huber@mechatech-solutions.com',
+                date: 'Do., 10.12.2026, 08:10',
+                priority: 'hoch',
+                status: 'offen',
+                summary: 'Wegmessung am nicht hohlgebohrten Presszylinder (L = 250 mm, Δs ≤ 0,05 mm, keine Referenzfahrt nach Not-Halt) & Anbindung an S7-1200.',
+                bodyHtml: `
+                    <p class="mb-3">Hallo zusammen, für den roten Hydraulikzylinder an der Pressstation benötigen wir noch ein geeignetes Messsystem zur Positionserfassung des Pressstempels. Da der vorhandene Zylinder nicht hohlgebohrt ist, muss das System extern angebaut werden. Die relevanten mechanischen und sicherheitstechnischen Eckdaten der Pressstation sowie die verbaute Steuerung sind unter „Anlagen-Daten“ hinterlegt. Für die Vorauswahl liegen Ihnen im Anhang drei Datenblätter unterschiedlicher Schnittstellenvarianten vor.</p>
+                    <div id="more-050-box" class="hidden mt-3 pt-3 border-t border-slate-200 space-y-2">
+                        <p>Bitte prüfen Sie anhand der Datenblätter, welche Sensorvariante technisch und wirtschaftlich die beste Lösung ist und ob wir die Sensoren einfach an die CPU des Kunden anschließen können - Stichwort: Auflösung/Bitbreite.</p>
+                        <p>Begründen Sie Ihre Auswahl im Vergleich zu den verworfenen Varianten.</p>
+                    </div>
+                    <button type="button" id="btn-more-050" onclick="toggleMoreBox('more-050-box', this)" class="mt-2 inline-flex items-center text-xs font-bold text-steel-800 hover:text-mecha-orange transition cursor-pointer">
+                        <i class="fa-solid fa-chevron-down mr-1"></i>Mehr anzeigen
+                    </button>
+                `,
+                tasks: [],
+                attachments: [
+                    { name: 'Datenblatt_TP1_Inkremental_0250_841.pdf', modalId: 'modal-db-tp1-inc', type: 'pdf' },
+                    { name: 'Datenblatt_TP1_Analog_4_20mA_0250_423.pdf', modalId: 'modal-db-tp1-ana', type: 'pdf' },
+                    { name: 'Datenblatt_TP1_IOLink_0250_A11.pdf', modalId: 'modal-db-tp1-iol', type: 'pdf' }
+                ],
+                replies: []
+            },
+
+            {
+                id: 'ENG-2026-049',
+                title: 'Sensorik II – Temperaturüberwachung Hydraulikaggregat (Pressstation)',
+                stationTag: 'Hydraulikaggregat / Presse',
+                cameraPreset: 'press',
+                sender: 'M. Huber (Leitung Mechanik)',
+                senderInitials: 'MH',
+                email: 'm.huber@mechatech-solutions.com',
+                date: 'Do., 03.12.2026, 08:05',
+                priority: 'hoch',
+                status: 'bearbeitung',
+                summary: 'Öltemperaturüberwachung (20 °C bis 80 °C) am Hydraulikaggregat des roten Presszylinders.',
+                bodyHtml: `
+                    <p class="mb-3">Hallo zusammen,</p>
+                    <p class="mb-3">für das Hydraulikaggregat am roten Presszylinder soll die Öltemperatur (20 °C bis 80 °C) überwacht werden. Bei einem Testlauf mit einem provisorisch angeschlossenen PT100 über eine vorhandene 20 m lange Zweileiterleitung (0,25 mm&sup2; Cu) wich die Anzeige um rund 7,4 &deg;C nach oben ab.</p>
+                    <p class="mb-2">Wegen des G 1/2&quot;-Gewindes wurden drei Lager-Sensoren vorausgewählt (Datenblätter im Anhang).</p>
+                    <div id="more-049-box" class="hidden mt-3 pt-3 border-t border-slate-200">
+                        <p>Bitte prüfen Sie die Ursache der Abweichung, legen Sie den passenden Sensor samt Anschlusstechnik fest und halten Sie die Begründung für den Kunden im Formblatt s0027 fest.</p>
+                    </div>
+                    <button type="button" id="btn-more-049" onclick="toggleMore049(this)" class="mt-2 inline-flex items-center text-xs font-bold text-steel-800 hover:text-mecha-orange transition cursor-pointer">
+                        <i class="fa-solid fa-chevron-down mr-1"></i>Mehr anzeigen
+                    </button>
+                `,
+                tasks: [],
+                attachments: [
+                    { name: 'Datenblatt_PT100_900001_032.pdf', modalId: 'modal-db-pt100', type: 'pdf' },
+                    { name: 'Datenblatt_NTC10k_900002_104.pdf', modalId: 'modal-db-ntc10k', type: 'pdf' },
+                    { name: 'Datenblatt_Thermoelement_TypK_900003_210.pdf', modalId: 'modal-db-typk', type: 'pdf' },
+                    { name: 'Formblatt_s0027_Entscheidungsmatrix_Temperatursensoren', clickable: false, type: 'form' }
+                ],
+                replies: []
+            },
+            {
+                id: 'ENG-2026-047',
+                title: 'Bauteilspezifikation Sensorik I (Förderstrecke & Prüfstation)',
+                stationTag: 'Stationen 1–3 (Förderband)',
+                cameraPreset: 'station1',
+                sender: 'M. Huber (Leitung Mechanik)',
+                senderInitials: 'MH',
+                email: 'm.huber@mechatech-solutions.com',
+                date: 'Do., 19.11.2026, 07:30',
+                priority: 'hoch',
+                status: 'abgeschlossen',
+                summary: 'Auslegung der Sensoren für Materialerkennung, Höhenprofilprüfung und Wägestation.',
+                bodyHtml: `
+                    <p class="mb-3">Hallo Team,</p>
+                    <p class="mb-3">die mechanische Konstruktion für den Retrofit der Zuführ- und Prüfstation steht und das Netzteil ist ausgewählt. Für die finale CAD-Planung der Halterungen benötigen wir nun die exakten Spezifikationen und Artikelnummern der Sensoren für die Bauteilerkennung, die Qualitäts- und Maßkontrolle sowie die Wägung der Bauteile.</p>
+                    <p class="mb-4">Bitte beachten Sie die variablen Bandgeschwindigkeiten (0,6–3,0 m/s), die beiden Werkstoffe (Baustahl S235 &amp; Kunststoff POM-C) sowie den leichten Ölnebel und Staub im Anlagenbereich.</p>
+                `,
+                tasks: [
+                    {
+                        icon: 'fa-microchip',
+                        title: 'Station 1: Materialerkennung & Zählung (Bandeingang)',
+                        desc: 'Taktende Erfassung und Materialunterscheidung (S235 vs. POM-C) zur Ansteuerung der Sortierweichen.',
+                        specs: [
+                            { label: 'Bandgeschwindigkeit', val: 'v = 0,6 – 3,0 m/s' },
+                            { label: 'Werkstückmaße', val: '300 × 300 × 50 mm' },
+                            { label: 'Lücke / Abstand', val: '150 mm' }
+                        ]
+                    },
+                    {
+                        icon: 'fa-ruler-combined',
+                        title: 'Station 2: Maßhaltigkeit (Höhenprofilprüfung)',
+                        desc: 'Kontinuierliche Höhenmessung über ein analoges Spannungssignal (0–10 V) trotz Ölnebel.',
+                        specs: [
+                            { label: 'Einbauhöhe über Band', val: '100 mm' },
+                            { label: 'Höhentoleranz', val: '± 0,5 mm' },
+                            { label: 'Werkstückhöhe', val: '50 mm' }
+                        ]
+                    },
+                    {
+                        icon: 'fa-weight-scale',
+                        title: 'Station 3: Gewicht (Wiegestation)',
+                        desc: 'Dynamische Gewichtserfassung vor der Sortierung auf dem 1,5 m langen Wägeband.',
+                        specs: [
+                            { label: 'Bauteilgewicht', val: '5 kg bis 15 kg' },
+                            { label: 'Totlast Wägeband', val: '50 kg (Länge 1,5 m)' },
+                            { label: 'Bandgeschwindigkeit', val: 'v = 0,6 – 3,0 m/s' }
+                        ]
+                    }
+                ],
+                attachments: [],
+                replies: [
+                    {
+                        sender: 'Engineering-Team ET (FSMT 1)',
+                        date: 'Do., 03.12.2026, 12:00',
+                        body: `Hallo Herr Huber,
+
+die Ausarbeitung der drei Expertengruppen zu den Stationen 1 bis 3 ist abgeschlossen. Im Folgenden finden Sie die zusammengestellte Sensorauswahl für die Stückliste und die weitere CAD-Konstruktion:
+
+• Station 1 (Materialerkennung & Bandstrecke): Kombination aus Lichttaster/Lichtschranke, induktivem Näherungssensor sowie Profil-/Wägesensorik (ifm / Sick).
+• Station 2 (Höhenprofilprüfung): Optische bzw. Laser-Triangulations- und Profilsensoren (Sick OD Mini / OD5000, ifm OGD592 / OPD101).
+• Station 3 (Dynamische Wiegestation): DMS-Plattform- bzw. Drucklastwägezellen bis 100 kg Nennlast (HBK PW15AH / SP8, Minebea Intec PR 6211, Flintec PC6).
+
+Die vollständigen Tabellen aller drei Gruppen (inkl. Artikelnummern, Herstellern und Produktlinks) können Sie über die folgenden Anhänge bzw. direkt über die Klapp-Übersicht einsehen.
+
+Viele Grüße
+Engineering-Team Elektrotechnik`,
+                        attachments: [
+                            { name: 'Station_1_Sensorauswahl_FSMT1.pdf', modalId: 'modal-loesung-047-st1' },
+                            { name: 'Station_2_Sensorauswahl_FSMT1.pdf', modalId: 'modal-loesung-047-st2' },
+                            { name: 'Station_3_Sensorauswahl_FSMT1.pdf', modalId: 'modal-loesung-047-st3' }
+                        ],
+                        expandHtml: `
+                            <div class="mt-3 pt-3 border-t border-emerald-200 space-y-4">
+                                <div>
+                                    <div class="text-xs font-extrabold uppercase tracking-wider text-emerald-900 mb-1.5">Station 1 – Erarbeitete Sensorliste</div>
+                                    <div class="overflow-x-auto bg-white rounded-lg border border-emerald-200">
+                                        <table class="w-full text-xs text-left border-collapse">
+                                            <thead class="bg-emerald-100/70 text-emerald-950">
+                                                <tr>
+                                                    <th class="px-2.5 py-1.5 border-b border-emerald-200">Nr.</th>
+                                                    <th class="px-2.5 py-1.5 border-b border-emerald-200">Sensorart</th>
+                                                    <th class="px-2.5 py-1.5 border-b border-emerald-200">Sensorbezeichnung</th>
+                                                    <th class="px-2.5 py-1.5 border-b border-emerald-200">Artikelnummer</th>
+                                                    <th class="px-2.5 py-1.5 border-b border-emerald-200">Hersteller</th>
+                                                    <th class="px-2.5 py-1.5 border-b border-emerald-200">Link</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody class="divide-y divide-slate-200">
+                                                <tr><td class="px-2.5 py-1.5">1</td><td class="px-2.5 py-1.5">Höhensensor</td><td class="px-2.5 py-1.5 font-semibold">ifm OPD Profiler 101</td><td class="px-2.5 py-1.5 font-mono">OPDLEPKG</td><td class="px-2.5 py-1.5">ifm</td><td class="px-2.5 py-1.5"><a href="https://www.ifm.com/de/de/product/OPD101" target="_blank" rel="noopener" class="text-steel-700 underline hover:text-mecha-orange">Produktseite</a></td></tr>
+                                                <tr><td class="px-2.5 py-1.5">2</td><td class="px-2.5 py-1.5">Lichtschranke</td><td class="px-2.5 py-1.5 font-semibold">WTD16I-24161120A00</td><td class="px-2.5 py-1.5 font-mono">1219669</td><td class="px-2.5 py-1.5">Sick</td><td class="px-2.5 py-1.5"><a href="https://www.sick.com/de/de/catalog/produkte/detektionssensoren/lichttaster-und-lichtschranken/w16/wtb16i-24161120a00/p/p512144?tab=detail" target="_blank" rel="noopener" class="text-steel-700 underline hover:text-mecha-orange">Produktseite</a></td></tr>
+                                                <tr><td class="px-2.5 py-1.5">3</td><td class="px-2.5 py-1.5">Näherungssensor</td><td class="px-2.5 py-1.5 font-semibold">FME18-20NPSZCOS</td><td class="px-2.5 py-1.5 font-mono">1071277</td><td class="px-2.5 py-1.5">Sick</td><td class="px-2.5 py-1.5"><a href="https://www.sick.com/de/de/catalog/produkte/detektionssensoren/induktive-naeherungssensoren/ime/ime18-20npszc0s/p/p375958?tab=detail" target="_blank" rel="noopener" class="text-steel-700 underline hover:text-mecha-orange">Produktseite</a></td></tr>
+                                                <tr><td class="px-2.5 py-1.5">4</td><td class="px-2.5 py-1.5">Wägezelle (Waage)</td><td class="px-2.5 py-1.5 font-semibold">DWS Dynamic Eco</td><td class="px-2.5 py-1.5 font-mono">Auf Anfrage</td><td class="px-2.5 py-1.5">Sick</td><td class="px-2.5 py-1.5"><a href="https://www.sick.com/ch/de/catalog/produkte/systeme/track-and-trace-systeme/dws-dynamic/dws-dynamic-eco/p/p665011?tab=detail" target="_blank" rel="noopener" class="text-steel-700 underline hover:text-mecha-orange">Produktseite</a></td></tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <div class="text-xs font-extrabold uppercase tracking-wider text-emerald-900 mb-1.5">Station 2 – Erarbeitete Sensorliste</div>
+                                    <div class="overflow-x-auto bg-white rounded-lg border border-emerald-200">
+                                        <table class="w-full text-xs text-left border-collapse">
+                                            <thead class="bg-emerald-100/70 text-emerald-950">
+                                                <tr>
+                                                    <th class="px-2.5 py-1.5 border-b border-emerald-200">Nr.</th>
+                                                    <th class="px-2.5 py-1.5 border-b border-emerald-200">Sensorart</th>
+                                                    <th class="px-2.5 py-1.5 border-b border-emerald-200">Sensorbezeichnung</th>
+                                                    <th class="px-2.5 py-1.5 border-b border-emerald-200">Artikelnummer</th>
+                                                    <th class="px-2.5 py-1.5 border-b border-emerald-200">Hersteller</th>
+                                                    <th class="px-2.5 py-1.5 border-b border-emerald-200">Link</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody class="divide-y divide-slate-200">
+                                                <tr><td class="px-2.5 py-1.5">1</td><td class="px-2.5 py-1.5">Laser-Triangulationssensor</td><td class="px-2.5 py-1.5 font-semibold">OD Mini OD1-B100C50I14</td><td class="px-2.5 py-1.5 font-mono">6050527</td><td class="px-2.5 py-1.5">Sick</td><td class="px-2.5 py-1.5 text-slate-400">–</td></tr>
+                                                <tr><td class="px-2.5 py-1.5">2</td><td class="px-2.5 py-1.5">Optischer Abstandssensor</td><td class="px-2.5 py-1.5 font-semibold">OGD592</td><td class="px-2.5 py-1.5 font-mono">OGDLFPKG/IO-LINK/US</td><td class="px-2.5 py-1.5">ifm</td><td class="px-2.5 py-1.5 text-slate-400">–</td></tr>
+                                                <tr><td class="px-2.5 py-1.5">3</td><td class="px-2.5 py-1.5">Laser-Triangulationssensor</td><td class="px-2.5 py-1.5 font-semibold">OD5000-C85T20</td><td class="px-2.5 py-1.5 font-mono">6063623</td><td class="px-2.5 py-1.5">Sick</td><td class="px-2.5 py-1.5 text-slate-400">–</td></tr>
+                                                <tr><td class="px-2.5 py-1.5">4</td><td class="px-2.5 py-1.5">Laser-Triangulationssensor</td><td class="px-2.5 py-1.5 font-semibold">OD5000-C85T20</td><td class="px-2.5 py-1.5 font-mono">6063624</td><td class="px-2.5 py-1.5">Sick</td><td class="px-2.5 py-1.5 text-slate-400">–</td></tr>
+                                                <tr><td class="px-2.5 py-1.5">5</td><td class="px-2.5 py-1.5">Laser-Profil-Höhensensor</td><td class="px-2.5 py-1.5 font-semibold">OPD101</td><td class="px-2.5 py-1.5 font-mono">OPDLFPKG</td><td class="px-2.5 py-1.5">ifm</td><td class="px-2.5 py-1.5 text-slate-400">–</td></tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <div class="text-xs font-extrabold uppercase tracking-wider text-emerald-900 mb-1.5">Station 3 – Erarbeitete Sensorliste</div>
+                                    <div class="overflow-x-auto bg-white rounded-lg border border-emerald-200">
+                                        <table class="w-full text-xs text-left border-collapse">
+                                            <thead class="bg-emerald-100/70 text-emerald-950">
+                                                <tr>
+                                                    <th class="px-2.5 py-1.5 border-b border-emerald-200">Nr.</th>
+                                                    <th class="px-2.5 py-1.5 border-b border-emerald-200">Sensorart</th>
+                                                    <th class="px-2.5 py-1.5 border-b border-emerald-200">Sensorbezeichnung</th>
+                                                    <th class="px-2.5 py-1.5 border-b border-emerald-200">Artikelnummer</th>
+                                                    <th class="px-2.5 py-1.5 border-b border-emerald-200">Hersteller</th>
+                                                    <th class="px-2.5 py-1.5 border-b border-emerald-200">Link</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody class="divide-y divide-slate-200">
+                                                <tr><td class="px-2.5 py-1.5">1</td><td class="px-2.5 py-1.5">DMS-Plattformwägezelle</td><td class="px-2.5 py-1.5 font-semibold">PW15AH 100kg</td><td class="px-2.5 py-1.5 font-mono">–</td><td class="px-2.5 py-1.5">HBK / HBM</td><td class="px-2.5 py-1.5"><a href="https://www.hbkworld.com/de/products/transducers/load-cells/single-point/pw15iah-ph" target="_blank" rel="noopener" class="text-steel-700 underline hover:text-mecha-orange">Produktseite</a></td></tr>
+                                                <tr><td class="px-2.5 py-1.5">2</td><td class="px-2.5 py-1.5">DMS-Plattformwägezelle</td><td class="px-2.5 py-1.5 font-semibold">SP8 100kg</td><td class="px-2.5 py-1.5 font-mono">–</td><td class="px-2.5 py-1.5">HBK / HBM</td><td class="px-2.5 py-1.5"><a href="https://www.hbkworld.com/de/products/transducers/load-cells" target="_blank" rel="noopener" class="text-steel-700 underline hover:text-mecha-orange">Produktseite</a></td></tr>
+                                                <tr><td class="px-2.5 py-1.5">3</td><td class="px-2.5 py-1.5">DMS-Plattformwägezelle</td><td class="px-2.5 py-1.5 font-semibold">PR 6211 100kg</td><td class="px-2.5 py-1.5 font-mono">940526211121</td><td class="px-2.5 py-1.5">Minebea Intec</td><td class="px-2.5 py-1.5"><a href="https://www.minebea-intec.com/de/waegezellen/behaelter-und-silowaagen-30-kg-10-t/kompakt-drucklast-waegezelle-pr-6211" target="_blank" rel="noopener" class="text-steel-700 underline hover:text-mecha-orange">Produktseite</a></td></tr>
+                                                <tr><td class="px-2.5 py-1.5">4</td><td class="px-2.5 py-1.5">DMS-Plattformwägezelle</td><td class="px-2.5 py-1.5 font-semibold">PR 6211 100kg</td><td class="px-2.5 py-1.5 font-mono">940526211121</td><td class="px-2.5 py-1.5">Minebea Intec</td><td class="px-2.5 py-1.5"><a href="https://www.minebea-intec.com/de/waegezellen/behaelter-und-silowaagen-30-kg-10-t/kompakt-drucklast-waegezelle-pr-6211" target="_blank" rel="noopener" class="text-steel-700 underline hover:text-mecha-orange">Produktseite</a></td></tr>
+                                                <tr><td class="px-2.5 py-1.5">5</td><td class="px-2.5 py-1.5">DMS-Plattformwägezelle</td><td class="px-2.5 py-1.5 font-semibold">PC6 100kg</td><td class="px-2.5 py-1.5 font-mono">–</td><td class="px-2.5 py-1.5">Flintec</td><td class="px-2.5 py-1.5"><a href="https://flintec.pl/docs/a-pc6-datasheet-e.pdf?utm_source=chatgpt.com" target="_blank" rel="noopener" class="text-steel-700 underline hover:text-mecha-orange">Datenblatt</a></td></tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        `
+                    }
+                ]
+            },
+            {
+                id: 'ENG-2026-046',
+                title: 'Energiebilanzierung, Netzteil- & Leitungsdimensionierung (24 V DC)',
+                stationTag: 'Schaltschrank / Versorgung',
+                cameraPreset: 'cabinet',
+                sender: 'M. Huber (Leitung Mechanik)',
+                senderInitials: 'MH',
+                email: 'm.huber@mechatech-solutions.com',
+                date: 'Do., 12.11.2026, 08:15',
+                priority: 'normal',
+                status: 'abgeschlossen',
+                summary: 'Prüfung von Kevins Netzteil- (2,5 A) und Leitungsreservierung (0,14 mm²) anhand der Teileliste.',
+                bodyHtml: `
+                    <p class="mb-3">Hallo Team,</p>
+                    <p class="mb-3">für den Schaltschrank unserer neuen Zuführ- und Prüfstation hat unser Praktikant Kevin bereits pauschal ein 24V / 2,5A-Netzteil sowie eine 0,14 mm&sup2;-Steuerleitung (15 m Weg) im Lager reserviert.</p>
+                    <p class="mb-4">Bitte prüfen Sie anhand der angehängten Teileliste rechnerisch, ob das Netzteil auch dem gleichzeitigen Anzugsstrom aller Schütze standhält und ob der Leitungsquerschnitt elektrisch wie mechanisch für den Maschinenbau zulässig ist.</p>
+                `,
+                tasks: [
+                    {
+                        icon: 'fa-bolt',
+                        title: 'Arbeitspaket: Strombilanz, Netzteilauswahl & Spannungsfall-Nachweis',
+                        desc: 'Getrennte Bilanzierung nach Dauer- und Spitzenstrom, Auswahl eines geeigneten 24V-Industrienetzteils und Prüfung des Gleichstrom-Spannungsfalls.',
+                        specs: [
+                            { label: 'Systemspannung', val: '24 V DC' },
+                            { label: 'Leitungslänge', val: '15 m (einfacher Weg)' },
+                            { label: 'Kevins Reservierung', val: '2,5 A Netzteil | 0,14 mm²' }
+                        ]
+                    }
+                ],
+                attachments: [
+                    { name: 'Teileliste_Retrofit_v1.pdf', modalId: 'modal-teileliste', type: 'pdf' }
+                ],
+                replies: [
+                    {
+                        sender: 'Engineering-Team ET (FSMT 1)',
+                        date: 'Do., 12.11.2026, 12:45',
+                        body: `Hallo Herr Huber,
+
+wir haben Kevins Vorab-Reservierung anhand der Teileliste überprüft und müssen diese für den Einkauf korrigieren:
+
+1. Energiebilanz (Dauer- vs. Spitzenstrom): Im Dauerbetrieb liegt der Strombedarf bei 1,87 A. Beim gleichzeitigen Anziehen der vier Leistungsschütze (4 × 15 W = 60 W = 2,50 A) steigt der Spitzenstrom jedoch auf 3,70 A an – Kevins 2,5-A-Netzteil würde beim Anlagenstart einbrechen. Wir geben stattdessen das Siemens SITOP PSU6200 24 V / 5 A (Art.-Nr. 6EP3333-7SB00-0AX0) frei.
+
+2. Steuerleitung (15 m): Der Spannungsfall bei 0,14 mm² beträgt zwar nur 0,19 V (0,8 %), der Querschnitt ist jedoch im rauen Maschinenbau mechanisch nicht bruchsicher. Wir bestellen durchgehend 0,34 mm² Sensor-/Steuerleitungen (ΔU = 0,08 V).
+
+Alle Berechnungen sind im angehängten Freigabe-Protokoll dokumentiert.
+
+Viele Grüße
+Engineering-Team Elektrotechnik`,
+                        attachment: { name: 'Musterloesung_Energiebilanz_Netzteil_KW46.pdf', modalId: 'modal-loesung-046' }
+                    }
+                ]
+            }
+        ];
+
+        let tickets = JSON.parse(JSON.stringify(INITIAL_TICKETS));
+        let currentFilter = 'all';
+        let selectedTicketId = 'ENG-2026-049';
+        let baseFontSize = 16;
+
+        // =====================================================================
+        // FONT SIZE & NAVIGATION
+        // =====================================================================
+        function changeFontSize(delta) {
+            baseFontSize = Math.min(20, Math.max(14, baseFontSize + delta));
+            document.documentElement.style.fontSize = baseFontSize + 'px';
+        }
+        function resetFontSize() {
+            baseFontSize = 16;
+            document.documentElement.style.fontSize = '16px';
+        }
+
+        function switchTab(tabName) {
+            document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
+            document.getElementById('view-' + tabName).classList.remove('hidden');
+
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('border-mecha-orange', 'bg-steel-800', 'text-white');
+                btn.classList.add('border-transparent', 'text-slate-300');
+            });
+            const activeBtn = document.getElementById('tab-btn-' + tabName);
+            activeBtn.classList.add('border-mecha-orange', 'bg-steel-800', 'text-white');
+            activeBtn.classList.remove('border-transparent', 'text-slate-300');
+
+            if (tabName === 'twin') {
+                setTimeout(() => {
+                    initThreeJS();
+                    onThreeResize();
+                }, 50);
+            }
+        }
+
+        function jumpToTicket(ticketId) {
+            switchTab('tickets');
+            setFilter('all');
+            selectTicket(ticketId);
+        }
+
+        // =====================================================================
+        // TICKET RENDERING & FILTERING
+        // =====================================================================
+        function getPriorityBadgeHtml(prio) {
+            if (prio === 'hoch') {
+                return '<span class="bg-red-100 text-red-800 border border-red-200 px-2 py-0.5 rounded text-xs font-bold uppercase">Prio: Hoch</span>';
+            }
+            return '<span class="bg-slate-100 text-slate-700 border border-slate-200 px-2 py-0.5 rounded text-xs font-bold uppercase">Normal</span>';
+        }
+
+        function getStatusBadgeHtml(status) {
+            if (status === 'abgeschlossen') {
+                return '<span class="bg-emerald-100 text-emerald-800 border border-emerald-200 px-2.5 py-0.5 rounded-full text-xs font-bold"><i class="fa-solid fa-check mr-1"></i>Abgeschlossen</span>';
+            }
+            if (status === 'bearbeitung') {
+                return '<span class="bg-amber-100 text-amber-800 border border-amber-200 px-2.5 py-0.5 rounded-full text-xs font-bold"><i class="fa-solid fa-clock mr-1"></i>In Bearbeitung</span>';
+            }
+            return '<span class="bg-red-100 text-red-800 border border-red-200 px-2.5 py-0.5 rounded-full text-xs font-bold"><i class="fa-solid fa-circle-dot mr-1"></i>Offen</span>';
+        }
+
+        function updateCounters() {
+            const cAll = tickets.length;
+            const cOffen = tickets.filter(t => t.status === 'offen').length;
+            const cBearb = tickets.filter(t => t.status === 'bearbeitung').length;
+            const cAbg = tickets.filter(t => t.status === 'abgeschlossen').length;
+
+            document.getElementById('count-all').textContent = cAll;
+            document.getElementById('count-offen').textContent = cOffen;
+            document.getElementById('count-bearbeitung').textContent = cBearb;
+            document.getElementById('count-abgeschlossen').textContent = cAbg;
+            document.getElementById('header-open-count').textContent = cOffen + cBearb;
+        }
+
+        function setFilter(filterVal) {
+            currentFilter = filterVal;
+            document.querySelectorAll('.filter-btn').forEach(b => {
+                b.classList.remove('bg-steel-50', 'text-steel-900', 'border-l-4', 'border-mecha-orange', 'font-semibold');
+                b.classList.add('text-slate-700', 'font-medium');
+            });
+            const active = document.getElementById('filter-' + filterVal);
+            if (active) {
+                active.classList.add('bg-steel-50', 'text-steel-900', 'border-l-4', 'border-mecha-orange', 'font-semibold');
+                active.classList.remove('text-slate-700', 'font-medium');
+            }
+            renderTicketList();
+        }
+
+        function renderTicketList() {
+            updateCounters();
+            const query = (document.getElementById('ticket-search').value || '').toLowerCase();
+            const filtered = tickets.filter(t => {
+                const matchesFilter = (currentFilter === 'all') || (t.status === currentFilter);
+                const matchesQuery = t.id.toLowerCase().includes(query) || t.title.toLowerCase().includes(query) || t.summary.toLowerCase().includes(query);
+                return matchesFilter && matchesQuery;
+            });
+
+            const container = document.getElementById('ticket-list-container');
+            if (filtered.length === 0) {
+                container.innerHTML = '<div class="p-6 text-center text-sm text-slate-500">Keine passenden Tickets gefunden.</div>';
+                return;
+            }
+
+            container.innerHTML = filtered.map(t => {
+                const isSelected = t.id === selectedTicketId;
+                return `
+                    <div onclick="selectTicket('${t.id}')" class="p-4 cursor-pointer transition ${isSelected ? 'bg-steel-50 border-l-4 border-mecha-orange' : 'hover:bg-slate-50'}">
+                        <div class="flex items-center justify-between gap-2 mb-1">
+                            <span class="font-mono text-xs font-extrabold text-steel-700">${t.id}</span>
+                            ${getStatusBadgeHtml(t.status)}
+                        </div>
+                        <div class="font-bold text-sm text-slate-900 leading-snug mb-1">${t.title}</div>
+                        <p class="text-xs text-slate-600 line-clamp-2 mb-2">${t.summary}</p>
+                        <div class="flex items-center justify-between text-[11px] text-slate-500">
+                            <span><i class="fa-solid fa-location-dot text-mecha-orange mr-1"></i>${t.stationTag}</span>
+                            <span>${t.date.split(',')[0]}</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function selectTicket(id) {
+            selectedTicketId = id;
+            renderTicketList();
+            const t = tickets.find(item => item.id === id);
+            if (!t) return;
+
+            const detail = document.getElementById('ticket-detail-container');
+            const attachmentsHtml = (t.attachments && t.attachments.length > 0) ? `
+                <div class="mt-4 pt-4 border-t border-slate-200">
+                    <div class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Anhänge:</div>
+                    <div class="flex flex-wrap gap-2">
+                        ${t.attachments.map(att => {
+                            if (att.clickable === false || !att.modalId) {
+                                return `<div class="inline-flex items-center gap-2 bg-slate-50 border border-slate-200 text-slate-700 text-xs font-bold px-3 py-2 rounded-lg select-none cursor-default">
+                                    <i class="fa-solid fa-file-lines text-slate-500 text-sm"></i> ${att.name}
+                                </div>`;
+                            }
+                            return `<button onclick="openModal('${att.modalId}')" class="inline-flex items-center gap-2 bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-800 text-xs font-bold px-3 py-2 rounded-lg transition">
+                                <i class="fa-solid fa-file-pdf text-red-600 text-sm"></i> ${att.name}
+                            </button>`;
+                        }).join('')}
+                    </div>
+                </div>
+            ` : '';
+
+            const repliesHtml = (t.replies && t.replies.length > 0) ? `
+                <div class="mt-6 space-y-4">
+                    <div class="text-xs font-bold uppercase tracking-wider text-emerald-800 flex items-center gap-1.5">
+                        <i class="fa-solid fa-check-double"></i> Dokumentierte Bearbeitung &amp; Abschluss
+                    </div>
+                    ${t.replies.map(rep => `
+                        <div class="bg-emerald-50/80 border border-emerald-200 rounded-xl p-5">
+                            <div class="flex flex-wrap justify-between items-center gap-2 border-b border-emerald-200 pb-2.5 mb-3">
+                                <div class="font-bold text-sm text-emerald-950"><i class="fa-solid fa-reply text-emerald-700 mr-1.5"></i>${rep.sender}</div>
+                                <div class="text-xs text-emerald-800 font-medium">${rep.date}</div>
+                            </div>
+                            <div class="text-sm text-slate-900 whitespace-pre-line leading-relaxed">${rep.body}</div>
+                            ${rep.expandHtml ? `
+                                <div id="rep-expand-${t.id}" class="hidden">${rep.expandHtml}</div>
+                                <button type="button" onclick="toggleReplyExpand('${t.id}', this)" class="mt-3 inline-flex items-center text-xs font-bold text-emerald-900 hover:text-mecha-orange transition cursor-pointer">
+                                    <i class="fa-solid fa-chevron-down mr-1.5"></i>Detailtabellen (Station 1–3) aufklappen
+                                </button>
+                            ` : ''}
+                            ${rep.attachment ? `
+                                <div class="mt-4 pt-3 border-t border-emerald-200">
+                                    <button onclick="openModal('${rep.attachment.modalId}')" class="inline-flex items-center gap-2 bg-white hover:bg-emerald-100 border border-emerald-300 text-emerald-950 text-xs font-bold px-3.5 py-2 rounded-lg shadow-sm transition">
+                                        <i class="fa-solid fa-file-circle-check text-emerald-600 text-sm"></i> ${rep.attachment.name} öffnen
+                                    </button>
+                                </div>
+                            ` : ''}
+                            ${(rep.attachments && rep.attachments.length > 0) ? `
+                                <div class="mt-4 pt-3 border-t border-emerald-200 flex flex-wrap gap-2">
+                                    ${rep.attachments.map(att => `
+                                        <button onclick="openModal('${att.modalId}')" class="inline-flex items-center gap-2 bg-white hover:bg-emerald-100 border border-emerald-300 text-emerald-950 text-xs font-bold px-3.5 py-2 rounded-lg shadow-sm transition">
+                                            <i class="fa-solid fa-file-circle-check text-emerald-600 text-sm"></i> ${att.name} öffnen
+                                        </button>
+                                    `).join('')}
+                                </div>
+                            ` : ''}
+                        </div>
+                    `).join('')}
+                </div>
+            ` : '';
+
+            detail.innerHTML = `
+                <div class="p-5 sm:p-6 border-b border-slate-200 bg-slate-50/60">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                        <div class="flex items-center gap-2">
+                            <span class="font-mono text-xs font-extrabold bg-steel-900 text-white px-2.5 py-1 rounded">${t.id}</span>
+                            ${getPriorityBadgeHtml(t.priority)}
+                            ${getStatusBadgeHtml(t.status)}
+                        </div>
+                        <button onclick="viewIn3D('${t.cameraPreset}')" class="text-xs font-bold bg-white hover:bg-steel-50 text-steel-800 border border-slate-300 px-3 py-1.5 rounded-lg shadow-sm transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-cube text-mecha-orange"></i> Baugruppe in 3D zeigen
+                        </button>
+                    </div>
+                    <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 mb-3">${t.title}</h2>
+                    <div class="flex flex-wrap items-center justify-between gap-3 text-xs text-slate-700">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-9 h-9 rounded-full bg-steel-800 text-white flex items-center justify-center font-bold">${t.senderInitials}</div>
+                            <div>
+                                <div class="font-bold text-slate-900">${t.sender}</div>
+                                <div class="text-slate-600">&lt;${t.email}&gt;</div>
+                            </div>
+                        </div>
+                        <div class="font-medium text-slate-600">${t.date}</div>
+                    </div>
+                </div>
+
+                <div class="p-5 sm:p-6 overflow-y-auto flex-1 space-y-5 text-[15px] leading-relaxed text-slate-900">
+                    <div>${t.bodyHtml}</div>
+
+                    ${(t.tasks && t.tasks.length > 0) ? `
+                    <div>
+                        <h3 class="text-sm font-extrabold uppercase tracking-wider text-steel-800 border-b border-slate-200 pb-2 mb-3">Arbeitspakete &amp; Technische Vorgaben</h3>
+                        <div class="space-y-4">
+                            ${t.tasks.map(task => `
+                                <div class="border border-slate-200 rounded-xl p-4 bg-slate-50/70">
+                                    <h4 class="font-bold text-base text-steel-900 mb-1.5"><i class="fa-solid ${task.icon} text-mecha-orange mr-2"></i>${task.title}</h4>
+                                    <p class="text-sm text-slate-800 mb-3">${task.desc}</p>
+                                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                                        ${task.specs.map(sp => `
+                                            <div class="bg-white border border-slate-200 rounded-lg p-2.5">
+                                                <div class="text-xs text-slate-600 font-medium">${sp.label}</div>
+                                                <div class="text-sm font-bold text-slate-900 mt-0.5">${sp.val}</div>
+                                            </div>
+                                        `).join('')}
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>` : ''}
+
+                    ${attachmentsHtml}
+                    ${repliesHtml}
+
+                    <div class="pt-4 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                        <button onclick="openReplyModal('${t.id}')" class="bg-steel-800 hover:bg-steel-700 text-white text-sm font-bold py-2 px-4 rounded-lg shadow-sm transition flex items-center gap-2">
+                            <i class="fa-solid fa-reply"></i> Ergebnisse / Freigabe einreichen
+                        </button>
+                        <div class="flex items-center gap-2 text-xs">
+                            <span class="font-semibold text-slate-600">Status setzen:</span>
+                            <select onchange="changeTicketStatus('${t.id}', this.value)" class="border border-slate-300 rounded-lg px-2.5 py-1.5 font-semibold bg-white">
+                                <option value="offen" ${t.status === 'offen' ? 'selected' : ''}>Offen</option>
+                                <option value="bearbeitung" ${t.status === 'bearbeitung' ? 'selected' : ''}>In Bearbeitung</option>
+                                <option value="abgeschlossen" ${t.status === 'abgeschlossen' ? 'selected' : ''}>Abgeschlossen</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function changeTicketStatus(id, newStatus) {
+            const t = tickets.find(item => item.id === id);
+            if (t) {
+                t.status = newStatus;
+                selectTicket(id);
+                showToast('Ticket-Status aktualisiert');
+            }
+        }
+
+        function openReplyModal(id) {
+            const t = tickets.find(item => item.id === id);
+            if (!t) return;
+            document.getElementById('reply-subject').textContent = 'AW: ' + t.id + ' – ' + t.title;
+            document.getElementById('reply-body').value = '';
+            openModal('modal-reply');
+        }
+
+        function submitTicketReply() {
+            const text = document.getElementById('reply-body').value.trim();
+            if (!text) return;
+            const t = tickets.find(item => item.id === selectedTicketId);
+            if (t) {
+                t.replies.push({
+                    sender: 'Engineering-Team ET (FSMT 1)',
+                    date: 'Heute, ' + new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }),
+                    body: text
+                });
+                t.status = 'abgeschlossen';
+                closeModal('modal-reply');
+                selectTicket(t.id);
+                showToast('Ergebnis eingereicht & Ticket abgeschlossen');
+            }
+        }
+
+        function createNewTicket() {
+            const id = document.getElementById('new-id').value.trim() || 'ENG-2026-NEW';
+            const station = document.getElementById('new-station').value.trim() || 'Gesamtanlage';
+            const title = document.getElementById('new-title').value.trim() || 'Neuer Engineering-Auftrag';
+            const desc = document.getElementById('new-desc').value.trim() || 'Bitte Spezifikation erstellen.';
+
+            tickets.unshift({
+                id: id,
+                title: title,
+                stationTag: station,
+                cameraPreset: 'overview',
+                sender: 'M. Huber (Leitung Mechanik)',
+                senderInitials: 'MH',
+                email: 'm.huber@mechatech-solutions.com',
+                date: 'Neu erstellt',
+                priority: 'hoch',
+                status: 'offen',
+                summary: desc.substring(0, 95) + '...',
+                bodyHtml: `<p class="mb-3">Hallo Team,</p><p class="mb-3">${desc}</p>`,
+                tasks: [
+                    {
+                        icon: 'fa-wrench',
+                        title: 'Arbeitspaket: ' + title,
+                        desc: desc,
+                        specs: [{ label: 'Baugruppe', val: station }]
+                    }
+                ],
+                attachments: [],
+                replies: []
+            });
+
+            closeModal('modal-admin-new');
+            selectTicket(id);
+            showToast('Neues Ticket ' + id + ' angelegt');
+        }
+
+        function exportTicketsJson() {
+            const jsonStr = JSON.stringify(tickets, null, 2);
+            navigator.clipboard.writeText(jsonStr).then(() => {
+                showToast('Tickets als JSON in Zwischenablage kopiert!');
+            });
+        }
+
+        function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+        function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-text').textContent = msg;
+            toast.classList.remove('translate-y-24', 'opacity-0');
+            setTimeout(() => toast.classList.add('translate-y-24', 'opacity-0'), 3500);
+        }
+
+        // =====================================================================
+        // THREE.JS DIGITAL TWIN (Complete V1 Layout with Curves, Fences & Paths)
+        // =====================================================================
+        let threeInitialized = false;
+        let scene, camera, renderer, controls;
+        let simRunning = false;
+        let simSpeed = 1.6;
+        let workpieces = [];
+        let pressHeadMesh, pusher1Mesh, pusher2Mesh, robot1Arm, robot2Arm;
+        let camTargetPos = new THREE.Vector3(1.5, 11.5, 17.5);
+        let camTargetLook = new THREE.Vector3(0.5, 1.0, 0.5);
+        let camAnimating = false;
+
+        const STATION_INFO = {
+            overview: {
+                title: 'Gesamtanlage Retrofit 2026',
+                desc: 'Zuführung aus zwei CNC-Bearbeitungszellen über Prüf- und Wiegestrecke zur Sortierweiche und hydraulischen Pressstation.',
+                ticket: 'ENG-2026-049',
+                pos: [1.5, 11.5, 17.5],
+                look: [0.5, 1.0, 0.5]
+            },
+            cnc: {
+                title: 'CNC-Bearbeitungszellen & Handlingsroboter',
+                desc: 'Zwei gekapselte CNC-Maschinen mit Sicherheitsumhausung und 6-Achs-Knickarmrobotern zur Beschickung des Zuführbandes.',
+                ticket: 'ENG-2026-047',
+                pos: [-7.5, 7.5, 10.5],
+                look: [-7.5, 1.2, 0.0]
+            },
+            cabinet: {
+                title: 'Hauptschaltschrankwand (24 V DC / 400 V)',
+                desc: 'Zentrale Energieversorgung (Siemens SITOP 5 A), SPS CPU 1214C, Sicherheitsrelais und Leistungsschütze (Ticket ENG-2026-046).',
+                ticket: 'ENG-2026-046',
+                pos: [-3.8, 5.2, 6.2],
+                look: [-3.8, 1.4, -1.8]
+            },
+            station1: {
+                title: 'Station 1: Materialerkennung (Bandeingang)',
+                desc: 'Taktende Bauteilerfassung und Unterscheidung zwischen Baustahl S235 (grau) und Kunststoff POM-C (blau) bei bis zu 3,0 m/s.',
+                ticket: 'ENG-2026-047',
+                pos: [-3.0, 4.4, 5.6],
+                look: [-3.0, 1.1, 0]
+            },
+            station2: {
+                title: 'Station 2: Maßhaltigkeit (Höhenprofil)',
+                desc: 'Kontinuierliche Höhenmessung über Messportal (100 mm Einbauhöhe, Toleranz ± 0,5 mm) unter Ölnebel-Einfluss.',
+                ticket: 'ENG-2026-047',
+                pos: [-0.8, 4.2, 5.4],
+                look: [-0.8, 1.3, 0]
+            },
+            station3: {
+                title: 'Station 3: Dynamische Wiegestation',
+                desc: '1,5 m langes Wägeband (50 kg Totlast) zur Gewichtserfassung der 5–15 kg schweren Werkstücke während der Überfahrt.',
+                ticket: 'ENG-2026-047',
+                pos: [1.3, 4.2, 5.4],
+                look: [1.3, 1.1, 0]
+            },
+            press: {
+                title: 'Hydraulikaggregat & Pressstation (ENG-2026-049)',
+                desc: 'Temperaturüberwachung des Hydrauliköls (20–70 °C, 20 m Kabelweg zum Schaltschrank) am roten Presszylinder.',
+                ticket: 'ENG-2026-049',
+                pos: [5.6, 5.2, 6.4],
+                look: [4.8, 1.6, -0.4]
+            }
+        };
+
+        function viewIn3D(presetKey) {
+            switchTab('twin');
+            setTimeout(() => focusCamera(presetKey), 120);
+        }
+
+        function focusCamera(key) {
+            const info = STATION_INFO[key] || STATION_INFO.overview;
+            camTargetPos.set(...info.pos);
+            camTargetLook.set(...info.look);
+            camAnimating = true;
+
+            document.getElementById('twin-station-title').textContent = info.title;
+            document.getElementById('twin-station-desc').textContent = info.desc;
+            const btn = document.getElementById('twin-ticket-jump');
+            btn.innerHTML = `<i class="fa-solid fa-arrow-up-right-from-square"></i> Zum Ticket ${info.ticket}`;
+            btn.onclick = () => jumpToTicket(info.ticket);
+        }
+
+        function toggleSimulation() {
+            simRunning = !simRunning;
+            document.getElementById('icon-sim-toggle').className = simRunning ? 'fa-solid fa-pause' : 'fa-solid fa-play';
+            document.getElementById('text-sim-toggle').textContent = simRunning ? 'Pause' : 'Start';
+        }
+
+        function updateSimSpeed(val) {
+            simSpeed = parseFloat(val);
+            document.getElementById('sim-speed-val').textContent = simSpeed.toFixed(1) + ' m/s';
+        }
+
+        function initThreeJS() {
+            if (threeInitialized) return;
+            const container = document.getElementById('threejs-canvas-container');
+            if (!container || container.clientWidth === 0) return;
+            threeInitialized = true;
+
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x162231);
+            scene.fog = new THREE.Fog(0x162231, 24, 60);
+
+            camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 100);
+            camera.position.set(1.5, 11.5, 17.5);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 3));
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            renderer.shadowMap.enabled = true;
+            container.appendChild(renderer.domElement);
+
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.target.set(0.5, 1.0, 0.5);
+            controls.enableDamping = true;
+            controls.maxPolarAngle = Math.PI / 2 - 0.04;
+            controls.addEventListener('start', () => { camAnimating = false; });
+
+            // Lights
+            const hemi = new THREE.HemisphereLight(0xffffff, 0x334155, 0.95);
+            scene.add(hemi);
+            const dirLight = new THREE.DirectionalLight(0xffffff, 0.9);
+            dirLight.position.set(12, 20, 14);
+            dirLight.castShadow = true;
+            scene.add(dirLight);
+
+            // Hall Floor & Grid
+            const floor = new THREE.Mesh(
+                new THREE.PlaneGeometry(50, 38),
+                new THREE.MeshStandardMaterial({ color: 0x263241, roughness: 0.85 })
+            );
+            floor.rotation.x = -Math.PI / 2;
+            floor.receiveShadow = true;
+            scene.add(floor);
+
+            const grid = new THREE.GridHelper(44, 44, 0x475569, 0x334155);
+            grid.position.y = 0.01;
+            scene.add(grid);
+
+            // Materials
+            const matWhiteFrame = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.2, roughness: 0.45 });
+            const matBelt = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.75 });
+            const matYellow = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.4 });
+            const matOrange = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.4 });
+            const matRed = new THREE.MeshStandardMaterial({ color: 0xdc2626, metalness: 0.3, roughness: 0.4 });
+            const matBlueWeigh = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.5 });
+            const matDarkSteel = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.5, roughness: 0.4 });
+            const matWood = new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.8 });
+
+            function buildStraightConveyor(x, z, len, wid, rotY = 0, beltMat = matBelt) {
+                const grp = new THREE.Group();
+                const belt = new THREE.Mesh(new THREE.BoxGeometry(len, 0.12, wid), beltMat);
+                belt.position.y = 0.95;
+                grp.add(belt);
+
+                const side1 = new THREE.Mesh(new THREE.BoxGeometry(len, 0.20, 0.05), matWhiteFrame);
+                side1.position.set(0, 0.95, wid / 2 + 0.025);
+                const side2 = side1.clone();
+                side2.position.z = -wid / 2 - 0.025;
+                grp.add(side1, side2);
+
+                const legCount = Math.max(2, Math.floor(len / 1.4) + 1);
+                for (let i = 0; i < legCount; i++) {
+                    const lx = -len / 2 + 0.12 + (i * (len - 0.24)) / Math.max(1, legCount - 1);
+                    const leg1 = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.9, 0.07), matWhiteFrame);
+                    leg1.position.set(lx, 0.45, wid / 2);
+                    const leg2 = leg1.clone();
+                    leg2.position.z = -wid / 2;
+                    grp.add(leg1, leg2);
+                }
+                grp.position.set(x, 0, z);
+                grp.rotation.y = rotY;
+                scene.add(grp);
+                return grp;
+            }
+
+            function buildCurvedConveyor(cx, cz, radius, startAngle, endAngle) {
+                const grp = new THREE.Group();
+                const segs = 10;
+                const dA = (endAngle - startAngle) / segs;
+                for (let i = 0; i < segs; i++) {
+                    const a = startAngle + (i + 0.5) * dA;
+                    const sx = Math.cos(a) * radius;
+                    const sz = Math.sin(a) * radius;
+                    const segLen = Math.abs(radius * dA) * 1.15;
+                    const beltSeg = new THREE.Mesh(new THREE.BoxGeometry(segLen, 0.12, 0.85), matBelt);
+                    beltSeg.position.set(sx, 0.95, sz);
+                    beltSeg.rotation.y = -a + Math.PI / 2;
+                    grp.add(beltSeg);
+
+                    const rOut = radius + 0.45;
+                    const rIn = radius - 0.45;
+                    const wallOut = new THREE.Mesh(new THREE.BoxGeometry(segLen * 1.05, 0.20, 0.05), matWhiteFrame);
+                    wallOut.position.set(Math.cos(a) * rOut, 0.95, Math.sin(a) * rOut);
+                    wallOut.rotation.y = -a + Math.PI / 2;
+
+                    const wallIn = new THREE.Mesh(new THREE.BoxGeometry(segLen * 1.05, 0.20, 0.05), matWhiteFrame);
+                    wallIn.position.set(Math.cos(a) * rIn, 0.95, Math.sin(a) * rIn);
+                    wallIn.rotation.y = -a + Math.PI / 2;
+                    grp.add(wallOut, wallIn);
+                }
+                // Support legs at ends
+                [startAngle, endAngle].forEach(ang => {
+                    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.9, 0.85), matWhiteFrame);
+                    leg.position.set(Math.cos(ang) * radius, 0.45, Math.sin(ang) * radius);
+                    leg.rotation.y = -ang + Math.PI / 2;
+                    grp.add(leg);
+                });
+                grp.position.set(cx, 0, cz);
+                scene.add(grp);
+            }
+
+            // 1. CNC Cells, Safety Fences & Robots (Left, x = -9.5 to -5.5)
+            [-2.7, 2.7].forEach((cz, idx) => {
+                const cnc = new THREE.Mesh(new THREE.BoxGeometry(3.2, 2.6, 2.5), matWhiteFrame);
+                cnc.position.set(-9.4, 1.3, cz);
+                scene.add(cnc);
+
+                const cncFront = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.9, 2.54), matDarkSteel);
+                cncFront.position.set(-9.0, 1.2, cz);
+                scene.add(cncFront);
+
+                // Safety Cage Posts around Robot
+                [[-11.2, cz - 1.7], [-5.8, cz - 1.7], [-11.2, cz + 1.7], [-5.8, cz + 1.7]].forEach(([fx, fz]) => {
+                    const p = new THREE.Mesh(new THREE.BoxGeometry(0.06, 2.1, 0.06), matDarkSteel);
+                    p.position.set(fx, 1.05, fz);
+                    scene.add(p);
+                });
+                const topBar1 = new THREE.Mesh(new THREE.BoxGeometry(5.4, 0.05, 0.05), matDarkSteel);
+                topBar1.position.set(-8.5, 2.1, cz - 1.7);
+                const topBar2 = topBar1.clone();
+                topBar2.position.z = cz + 1.7;
+                scene.add(topBar1, topBar2);
+
+                // Orange 6-Axis Robot
+                const rBase = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.40, 0.35, 16), matDarkSteel);
+                rBase.position.set(-6.8, 0.18, cz);
+                const rTurret = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.55, 0.45), matOrange);
+                rTurret.position.set(-6.8, 0.6, cz);
+                const rArm = new THREE.Group();
+                const upper = new THREE.Mesh(new THREE.BoxGeometry(0.24, 1.1, 0.24), matOrange);
+                upper.position.set(0, 0.5, 0);
+                const fore = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.2, 0.2), matOrange);
+                fore.position.set(0.35, 1.0, 0);
+                rArm.add(upper, fore);
+                rArm.position.set(-6.8, 0.85, cz);
+                scene.add(rBase, rTurret, rArm);
+                if (idx === 0) robot1Arm = rArm; else robot2Arm = rArm;
+            });
+
+            // Cross Feed Conveyor at x = -5.2 with Curved Ends
+            buildCurvedConveyor(-6.1, -3.2, 0.9, -Math.PI / 2, 0);
+            buildStraightConveyor(-5.2, 0, 5.2, 0.85, Math.PI / 2);
+            buildCurvedConveyor(-6.1, 3.2, 0.9, 0, Math.PI / 2);
+
+            // 2. Main Inspection Conveyor (x = -4.7 to +5.2)
+            buildStraightConveyor(-2.1, 0, 4.6, 0.85);
+            // Blue Weighing Belt (Station 3 at x = 1.1)
+            buildStraightConveyor(1.1, 0, 1.8, 0.85, 0, matBlueWeigh);
+            // Sorting & Press Belt (x = 2.0 to 5.4)
+            buildStraightConveyor(3.7, 0, 3.4, 0.85);
+
+            // Outfeed Lanes with Curved Corners (matching Factory IO)
+            // Lane 1 (Outer/Front, z = 3.2)
+            buildStraightConveyor(2.7, 1.35, 1.8, 0.85, Math.PI / 2);
+            buildCurvedConveyor(3.6, 2.3, 0.9, Math.PI / 2, Math.PI);
+            buildStraightConveyor(6.4, 3.2, 5.4, 0.85);
+            buildCurvedConveyor(9.1, 3.9, 0.7, -Math.PI / 2, 0);
+
+            // Lane 2 (Inner, z = 1.4)
+            buildCurvedConveyor(4.8, 0.5, 0.9, Math.PI / 2, Math.PI);
+            buildStraightConveyor(7.1, 1.4, 4.4, 0.85);
+            buildCurvedConveyor(9.3, 2.1, 0.7, -Math.PI / 2, 0);
+
+            // Pallets & Boxes at Outfeed Ends
+            [[9.8, 4.7], [10.0, 2.9]].forEach(([px, pz]) => {
+                const pallet = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.12, 0.9), matWood);
+                pallet.position.set(px, 0.06, pz);
+                const crate = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.42, 0.75), matWhiteFrame);
+                crate.position.set(px, 0.33, pz);
+                scene.add(pallet, crate);
+            });
+
+            // 3. Control Cabinet Wall (4 white cabinets behind Station 1)
+            for (let c = 0; c < 4; c++) {
+                const cab = new THREE.Mesh(new THREE.BoxGeometry(0.76, 2.3, 0.55), matWhiteFrame);
+                cab.position.set(-4.6 + c * 0.79, 1.15, -1.75);
+                scene.add(cab);
+            }
+
+            // 4. Station 1 Diagonal Guide Rail & Sensors (x = -3.0)
+            const rail = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.14, 0.08), matDarkSteel);
+            rail.position.set(-3.0, 1.08, -0.22);
+            rail.rotation.y = -0.14;
+            scene.add(rail);
+
+            const s1Ind = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.18, 12), matOrange);
+            s1Ind.rotation.x = Math.PI / 2;
+            s1Ind.position.set(-3.2, 1.08, -0.45);
+            const s1Cap = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.18, 12), matBlueWeigh);
+            s1Cap.rotation.x = Math.PI / 2;
+            s1Cap.position.set(-2.8, 1.08, -0.45);
+            scene.add(s1Ind, s1Cap);
+
+            // 5. Station 2 Height Portal (x = -0.8)
+            const pLeft = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.5, 0.12), matDarkSteel);
+            pLeft.position.set(-0.8, 1.5, 0.5);
+            const pRight = pLeft.clone();
+            pRight.position.z = -0.5;
+            const pTop = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.12, 1.12), matDarkSteel);
+            pTop.position.set(-0.8, 2.2, 0);
+            const usSensor = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.22, 12), matOrange);
+            usSensor.position.set(-0.8, 2.05, 0);
+            scene.add(pLeft, pRight, pTop, usSensor);
+
+            // 6. Pneumatic Pushers (x = 2.7 and x = 3.9)
+            function buildPusher(px) {
+                const housing = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.45, 0.9), matWhiteFrame);
+                housing.position.set(px, 1.25, -0.95);
+                scene.add(housing);
+                const rod = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.18, 0.7), matDarkSteel);
+                rod.position.set(px, 1.12, -0.6);
+                scene.add(rod);
+                return rod;
+            }
+            pusher1Mesh = buildPusher(2.7);
+            pusher2Mesh = buildPusher(3.9);
+
+            // 7. Red Hydraulic Press Station & Hydraulic Aggregate (x = 4.9, z = -0.85)
+            const pressCol = new THREE.Mesh(new THREE.BoxGeometry(0.35, 3.2, 0.35), matDarkSteel);
+            pressCol.position.set(4.9, 1.6, -0.85);
+            const pressArm = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.45, 1.4), matRed);
+            pressArm.position.set(4.9, 2.85, -0.35);
+            pressHeadMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.9, 16), matRed);
+            pressHeadMesh.position.set(4.9, 2.25, 0.0);
+            // Hydraulic Aggregate Tank next to press
+            const hydroTank = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.75, 0.75), matBlueWeigh);
+            hydroTank.position.set(5.85, 0.38, -1.1);
+            const tempProbe = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.25, 12), matOrange);
+            tempProbe.position.set(5.85, 0.85, -1.1);
+            scene.add(pressCol, pressArm, pressHeadMesh, hydroTank, tempProbe);
+
+            // 8. Yellow Safety Fences (Front & Back)
+            function buildFence(x1, z1, x2, z2) {
+                const dx = x2 - x1;
+                const dz = z2 - z1;
+                const len = Math.hypot(dx, dz);
+                const ang = Math.atan2(dz, dx);
+                const posts = Math.max(2, Math.floor(len / 0.9) + 1);
+                for (let i = 0; i < posts; i++) {
+                    const t = i / (posts - 1);
+                    const p = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.95, 8), matYellow);
+                    p.position.set(x1 + dx * t, 0.48, z1 + dz * t);
+                    scene.add(p);
+                }
+                [0.52, 0.92].forEach(ry => {
+                    const bar = new THREE.Mesh(new THREE.BoxGeometry(len, 0.05, 0.05), matYellow);
+                    bar.position.set((x1 + x2) / 2, ry, (z1 + z2) / 2);
+                    bar.rotation.y = -ang;
+                    scene.add(bar);
+                });
+            }
+            // Front yellow safety railing
+            buildFence(-4.3, 0.95, 1.9, 0.95);
+            // Rear yellow safety railing around press & pushers
+            buildFence(-1.5, -1.5, 5.6, -1.5);
+            buildFence(5.6, -1.5, 5.6, 0.6);
+
+            // Workpieces spawning
+            const matBluePart = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.35 });
+            const matSteelPart = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.6, roughness: 0.35 });
+
+            for (let i = 0; i < 6; i++) {
+                const isSteel = i % 2 === 1;
+                const wp = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.45, 0.12, 0.45),
+                    isSteel ? matSteelPart : matBluePart
+                );
+                wp.position.set(-4.5 + i * 1.4, 1.08, 0);
+                wp.userData = { isSteel: isSteel, lane: 0 };
+                scene.add(wp);
+                workpieces.push(wp);
+            }
+
+            window.addEventListener('resize', onThreeResize);
+            animateThree();
+        }
+
+        function onThreeResize() {
+            if (!threeInitialized) return;
+            const container = document.getElementById('threejs-canvas-container');
+            if (!container || container.clientWidth === 0) return;
+            camera.aspect = container.clientWidth / container.clientHeight;
+            camera.updateProjectionMatrix();
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 3));
+            renderer.setSize(container.clientWidth, container.clientHeight);
+        }
+
+        let clock = new THREE.Clock();
+        function animateThree() {
+            requestAnimationFrame(animateThree);
+            const dt = clock.getDelta();
+            const t = clock.getElapsedTime();
+
+            if (camAnimating) {
+                camera.position.lerp(camTargetPos, 0.08);
+                controls.target.lerp(camTargetLook, 0.08);
+                if (camera.position.distanceTo(camTargetPos) < 0.05) camAnimating = false;
+            }
+
+            if (simRunning) {
+                if (robot1Arm) robot1Arm.rotation.y = Math.sin(t * 1.5) * 0.6;
+                if (robot2Arm) robot2Arm.rotation.y = Math.cos(t * 1.5) * 0.6;
+                if (pressHeadMesh) pressHeadMesh.position.y = 2.25 + Math.sin(t * 2.5) * 0.25;
+
+                let p1Active = false;
+                let p2Active = false;
+
+                workpieces.forEach(wp => {
+                    const step = simSpeed * 0.9 * dt;
+                    if (wp.userData.lane === 0) {
+                        wp.position.x += step;
+                        if (wp.userData.isSteel && wp.position.x >= 2.7 && wp.position.x < 3.1) {
+                            wp.userData.lane = 1;
+                            p1Active = true;
+                        } else if (!wp.userData.isSteel && wp.position.x >= 3.9 && wp.position.x < 4.3) {
+                            wp.userData.lane = 2;
+                            p2Active = true;
+                        } else if (wp.position.x > 5.2) {
+                            wp.userData.lane = 1;
+                        }
+                    } else if (wp.userData.lane === 1) {
+                        if (wp.position.z < 3.2) wp.position.z += step * 1.3;
+                        else wp.position.x += step;
+                    } else if (wp.userData.lane === 2) {
+                        if (wp.position.z < 1.4) wp.position.z += step * 1.3;
+                        else wp.position.x += step;
+                    }
+
+                    if (wp.position.x > 9.3) {
+                        wp.position.set(-4.6, 1.08, 0);
+                        wp.userData.lane = 0;
+                    }
+                });
+
+                if (pusher1Mesh) pusher1Mesh.position.z = p1Active ? -0.15 : -0.6;
+                if (pusher2Mesh) pusher2Mesh.position.z = p2Active ? -0.15 : -0.6;
+            }
+
+            controls.update();
+            renderer.render(scene, camera);
+        }
+
+
+
+        function toggleReplyExpand(ticketId, btn) {
+            const box = document.getElementById('rep-expand-' + ticketId);
+            if (!box) return;
+            const willShow = box.classList.contains('hidden');
+            box.classList.toggle('hidden');
+            btn.innerHTML = willShow
+                ? '<i class="fa-solid fa-chevron-up mr-1.5"></i>Detailtabellen (Station 1–3) zuklappen'
+                : '<i class="fa-solid fa-chevron-down mr-1.5"></i>Detailtabellen (Station 1–3) aufklappen';
+        }
+
+        function toggleMoreBox(boxId, btn) {
+            const box = document.getElementById(boxId);
+            if (!box) return;
+            const willShow = box.classList.contains('hidden');
+            box.classList.toggle('hidden');
+            btn.innerHTML = willShow
+                ? '<i class="fa-solid fa-chevron-up mr-1"></i>Weniger anzeigen'
+                : '<i class="fa-solid fa-chevron-down mr-1"></i>Mehr anzeigen';
+        }
+
+        function toggleMore049(btn) {
+            toggleMoreBox('more-049-box', btn);
+        }
+
+        // Initial boot
+        renderTicketList();
+        selectTicket('ENG-2026-049');
+    </script>
+</body>
+</html>
